@@ -73,9 +73,9 @@
 <body>
 <header class="sh"><div class="sh-in">
   <a class="sh-logo" href="index.html"><svg width="21" height="28" viewBox="16.5 10 31 44" aria-hidden="true"><circle cx="32" cy="38.5" r="10" fill="none" stroke="#2bd48a" stroke-width="7"/><rect x="18.5" y="12" width="7" height="40" rx="3.5" fill="#fff"/><circle cx="32" cy="38.5" r="3" fill="#fff"/></svg>블로랩</a>
-  <nav class="sh-nav" aria-label="주요 메뉴"><a href="history.html">블로그 히스토리</a><a href="widget.html">업적 위젯</a><a href="analyze.html">체험단 진단</a><a href="analyze.html?mode=adpost">애드포스트 진단</a><a href="schedule.html">일정 관리</a><a href="index.html#sites">사이트 모음</a><a href="index.html#tips">꿀팁</a><a href="about.html">소개</a></nav>
+  <nav class="sh-nav" aria-label="주요 메뉴"><a href="history.html">블로그 히스토리</a><a href="widget.html">업적 위젯</a><a href="analyze.html">체험단 진단</a><a href="analyze.html?mode=adpost">애드포스트 진단</a><a href="schedule.html">일정 관리</a><a href="money.html">블로그 부업</a><a href="index.html#sites">사이트 모음</a><a href="index.html#tips">꿀팁</a><a href="about.html">소개</a></nav>
   <div class="menu"><button class="mbtn" id="mbtn" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="mnav"><span></span><span></span><span></span></button>
-  <nav class="mnav" id="mnav" hidden><a href="history.html">내 블로그 히스토리</a><a href="widget.html">블로그 업적 위젯</a><a href="analyze.html">체험단 탈락원인 진단</a><a href="analyze.html?mode=adpost">애드포스트 탈락원인 진단</a><a href="schedule.html">일정 관리</a><a href="index.html#sites">체험단 사이트 모음</a><a href="index.html#tips">꿀팁</a><a href="about.html">소개·문의</a></nav></div>
+  <nav class="mnav" id="mnav" hidden><a href="history.html">내 블로그 히스토리</a><a href="widget.html">블로그 업적 위젯</a><a href="analyze.html">체험단 탈락원인 진단</a><a href="analyze.html?mode=adpost">애드포스트 탈락원인 진단</a><a href="schedule.html">일정 관리</a><a href="money.html">블로그로 돈 버는 법</a><a href="index.html#sites">체험단 사이트 모음</a><a href="index.html#tips">꿀팁</a><a href="about.html">소개·문의</a></nav></div>
 </div></header>
 <main class="cm-wrap mb-main" id="main" aria-live="polite">
   <div class="mb-head"><span class="cm-kicker">블로랩 회원</span><h1 class="cm-h2">내 블로그</h1></div>
@@ -220,7 +220,7 @@
         (s.length ? '<div class="mb-nums"><div class="mb-num"><span>공개 글</span><b>' + num(last.posts) + "개</b>" + delta("posts") + '</div><div class="mb-num"><span>누적 방문자</span><b>' + num(last.visitors) + "명</b>" + delta("visitors") + '</div><div class="mb-num"><span>이웃</span><b>' + num(last.neighbors) + "명</b>" + delta("neighbors") + "</div></div>" +
           '<details class="mb-more"><summary>날짜별 기록 보기 (' + s.length + "일)</summary>" + '<div class="mb-tbl"><table><thead><tr><th>날짜</th><th>글</th><th>누적 방문자</th><th>이웃</th></tr></thead><tbody>' + rows + "</tbody></table></div></details>"
           : '<p class="cm-cap">아직 기록된 숫자가 없어요. 아래 새로 고침을 눌러 보세요.</p>') +
-        '<div class="mb-row"><button class="cm-btn" type="button" id="refresh"' + (D.refreshLeft ? "" : " disabled") + ">숫자 새로 고침 (오늘 " + D.refreshLeft + "번 남음)</button></div>" +
+        '<div class="mb-row"><a class="cm-btn pri" href="coach.html?blog=' + encodeURIComponent(b.id) + '">🧭 AI 콘텐츠 코치</a><a class="cm-btn" href="track.html">🔎 내 글 유통 추적</a><button class="cm-btn" type="button" id="refresh"' + (D.refreshLeft ? "" : " disabled") + ">숫자 새로 고침 (오늘 " + D.refreshLeft + "번 남음)</button></div>" +
         '<p class="cm-cap">숫자는 매일 한 번 자동으로 기록돼요. <a href="history.html?blog=' + encodeURIComponent(b.id) + '&go=1" style="color:var(--green)">히스토리에서 날짜별 성장 그래프 보기</a></p><div id="bmsg"></div>' +
         '<div class="mb-foot">' + (D.plan === "pro" ? '<button class="mb-quiet" type="button" id="addBlog">블로그 더 등록하기</button>' : "") + '<button class="mb-quiet" type="button" id="release" aria-expanded="false">내 블로그 해제</button></div><div id="relBox"></div></section>';
     }
