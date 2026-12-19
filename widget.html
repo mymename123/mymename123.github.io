@@ -152,7 +152,7 @@
 
 <main class="cm-wrap cm-narrow">
   <div class="top">
-    <span class="cm-kicker">내 블로그 히스토리 · NEW</span>
+    <span class="cm-kicker">블로랩 업적 위젯</span>
     <h1 class="cm-h1">블로그 업적 위젯</h1>
     <p class="cm-lead">업적 · 레벨 → 내 블로그 사이드바 · 숫자는 하루 몇 번 자동 갱신 · 💻 PC에서 하는 걸 추천</p>
     <ol class="steps" id="steps">
@@ -351,6 +351,7 @@
     busy($("startBtn"), false);
     if (!c.ok) return msg($("startMsg"), A.esc(c.error || "확인 코드를 받지 못했어요."), true);
     $("vCode").textContent = c.code;
+    try { sessionStorage.setItem("cm.wclaim", JSON.stringify({ id: ID, code: c.code, t: Date.now() })); } catch (e) {} // 네이버 앱에 다녀오다 새로 고쳐져도 이어서
     $("vAdmin").href = "https://admin.blog.naver.com/" + encodeURIComponent(ID);
     $("start").hidden = true; $("verify").hidden = false; msg($("vMsg"), "");
     $("vBtn").focus();
@@ -363,6 +364,7 @@
     busy($("vBtn"), false);
     if (!j.ok) return msg($("vMsg"), A.esc(j.error || "확인하지 못했어요."), true);
     ls.set(KEY(ID), j.key);
+    try { sessionStorage.removeItem("cm.wclaim"); } catch (e) {}
     show(j, "본인 확인이 끝났어요. 이제 블로그 소개글에서 코드를 지워도 돼요.");
   });
 
@@ -433,7 +435,7 @@
     var j = await api("wowner", { key: ls.get(KEY(ID)), act: "refresh", oldK: V.k });
     busy($("refreshBtn"), false);
     if (!j.ok) return authFail(j) || msg($("dzMsg"), A.esc(j.error || "새로 읽지 못했어요."), true);
-    var keep = D; show(j); D = keep; renderSettings(); preview();
+    var keep = D, wasDirty = dirty; show(j); D = keep; renderSettings(); if (wasDirty) changed(); else preview();
   });
   function authFail(j) { if (j && j.auth === false) { ls.del(KEY(ID)); msg($("dzMsg"), "관리 열쇠가 맞지 않아요. 처음부터 다시 본인 확인을 해 주세요.", true); return true; } return false; }
 
@@ -470,11 +472,11 @@
       var url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
       var im = new Image();
       await new Promise(function (ok, no) { im.onload = ok; im.onerror = no; im.src = url; });
-      var c = document.createElement("canvas"); c.width = im.width * 3; c.height = im.height * 3;
-      var x = c.getContext("2d"); x.scale(3, 3); x.drawImage(im, 0, 0);
+      var iw = im.width || $("pvImg").naturalWidth || 170, ih = im.height || $("pvImg").naturalHeight || 190; var c = document.createElement("canvas"); c.width = iw * 3; c.height = ih * 3;
+      var x = c.getContext("2d"); x.scale(3, 3); x.drawImage(im, 0, 0, iw, ih);
       URL.revokeObjectURL(url);
       var a = $("pngLink"); a.href = c.toDataURL("image/png"); a.hidden = false; a.click();
-      $("copySt").textContent = "그림을 내려받았어요. 안 받아지면 아래 '그림 내려받기'를 눌러 주세요.";
+      $("copySt").textContent = "안 받아지면 아래 '그림 내려받기' · 폰은 그림을 길게 눌러 저장";
     } catch (e) { $("copySt").textContent = "그림을 만들지 못했어요. 잠시 뒤 다시 해 주세요."; }
     busy($("pngBtn"), false);
   });
@@ -508,16 +510,19 @@
 
   // ---- 관리: 다시 발급·지우기 (두 번 눌러야 실행) ----
   function twice(btn, label, fn) {
-    var armed = false, t = 0;
-    btn.addEventListener("click", function () {
+    var armed = false, t = 0, running = false;
+    btn.addEventListener("click", async function () {
+      if (running) return; // 처리 중에 또 누르면 무시
       if (!armed) { armed = true; btn.dataset.l0 = btn.dataset.l0 || btn.textContent; btn.textContent = label; t = setTimeout(function () { armed = false; btn.textContent = btn.dataset.l0; }, 5000); return; }
-      clearTimeout(t); armed = false; btn.textContent = btn.dataset.l0; fn();
+      clearTimeout(t); armed = false; btn.textContent = btn.dataset.l0;
+      running = true; btn.disabled = true;
+      try { await fn(); } finally { running = false; btn.disabled = false; }
     });
   }
   twice($("reBtn"), "한 번 더 누르면 예전 코드가 꺼져요", async function () {
     var j = await api("wowner", { key: ls.get(KEY(ID)), act: "reissue", oldK: V.k });
     if (!j.ok) return authFail(j) || msg($("dzMsg"), A.esc(j.error || "다시 발급하지 못했어요."), true);
-    var keep = D; show(j); D = keep; renderSettings(); preview();
+    var keep = D, wasDirty = dirty; show(j); D = keep; renderSettings(); if (wasDirty) changed(); else preview();
     msg($("dzMsg"), "새 코드를 발급했어요. 블로그에 붙인 예전 위젯은 이제 안 보이니, 새 삽입 코드로 바꿔 주세요.");
   });
   twice($("delBtn"), "한 번 더 누르면 위젯과 저장된 정보가 지워져요", async function () {
@@ -528,10 +533,24 @@
     msg($("startMsg"), "위젯과 저장된 정보를 모두 지웠어요. 블로그에 붙인 위젯 코드도 지워 주세요.");
   });
 
+  // 소개글 확인 중에 페이지가 새로 열렸으면 (30분 안) 확인 화면으로 이어서
+  (function () {
+    var w = null; try { w = JSON.parse(sessionStorage.getItem("cm.wclaim") || "null"); } catch (e) {}
+    if (!w || !w.id || !w.code || Date.now() - w.t > 30 * 60000) return;
+    var qb = new URLSearchParams(location.search).get("blog");
+    if (qb && pickId(qb) !== w.id) return;
+    ID = w.id; $("blog").value = w.id; $("vCode").textContent = w.code;
+    $("vAdmin").href = "https://admin.blog.naver.com/" + encodeURIComponent(ID);
+    $("start").hidden = true; $("verify").hidden = false; step(1);
+    msg($("vMsg"), "확인하던 코드예요 · 소개글에 붙였으면 → 확인");
+    window.__wResume = true;
+  })();
+  // 저장 안 한 설정이 있으면 나가기 전에 물어봄
+  addEventListener("beforeunload", function (e) { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
   // 히스토리에서 ?blog=아이디 로 들어오면 바로 시작
   var q = new URLSearchParams(location.search).get("blog");
   // 다른 사람 블로그를 보다가 들어온 경우도 있어서, 이 브라우저에서 관리하던 블로그거나 로그인한 경우만 바로 열고 나머지는 확인을 받음
-  if (q && pickId(q)) document.addEventListener("DOMContentLoaded", function () { // 로그인 정보(auth.js)는 이 아래에서 읽혀서 다 읽힌 뒤에 봄
+  if (q && pickId(q) && !window.__wResume) document.addEventListener("DOMContentLoaded", function () { // 로그인 정보(auth.js)는 이 아래에서 읽혀서 다 읽힌 뒤에 봄
     $("blog").value = pickId(q);
     if (ls.get(KEY(pickId(q))) || (window.BLAuth && BLAuth.on && BLAuth.on() && BLAuth.token())) { $("startForm").requestSubmit ? $("startForm").requestSubmit() : $("startBtn").click(); }
     else { msg($("startMsg"), "<b>@" + A.esc(pickId(q)) + "</b> 내 블로그가 맞으면 → 시작하기"); $("startBtn").focus(); }

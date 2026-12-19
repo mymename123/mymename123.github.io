@@ -96,13 +96,16 @@
     var lines = wrap(x, headline, W - 160);
     lines.forEach(function (l, i) { x.fillText(l, W / 2, ty + i * 92); });
     ty += (lines.length - 1) * 92 + 70;
-    x.font = "600 38px " + FF; x.fillStyle = "#2bd48a"; x.fillText(String(opt.blog || ""), W / 2, ty);
+    var nm = String(opt.blog || ""), fs = 38; x.font = "600 " + fs + "px " + FF;
+    while (fs > 24 && x.measureText(nm).width > W - 120) { fs -= 2; x.font = "600 " + fs + "px " + FF; } // 긴 이름은 글씨를 줄이고
+    while (nm.length > 1 && x.measureText(nm).width > W - 120) nm = nm.slice(0, -2) + "…"; // 그래도 길면 끝을 …
+    x.fillStyle = "#2bd48a"; x.fillText(nm, W / 2, ty);
     var dt = st.x === 1 && st.d ? ymdKo(st.d) : st.x === 0 && st.d ? ymdKo(st.d) : "";
     if (dt) { x.font = "500 30px " + FF; x.fillStyle = "#b4c0cf"; x.fillText(dt, W / 2, ty + 54); }
     // 아래: 레벨 · 사이트
     var by = H - 96;
     x.font = "700 28px " + FF;
-    var pill = "레벨 " + (opt.level || 1) + (opt.count ? "  ·  업적 " + opt.count + "개" : "");
+    var pill = "레벨 " + (opt.level || 1) + (opt.count ? "  ·  업적 " + opt.count + "단계" : "");
     var pw = x.measureText(pill).width + 56;
     x.fillStyle = "rgba(43,212,138,.14)"; roundRect(x, W / 2 - pw / 2, by - 92, pw, 56, 28); x.fill();
     x.fillStyle = "#2bd48a"; x.fillText(pill, W / 2, by - 54);
