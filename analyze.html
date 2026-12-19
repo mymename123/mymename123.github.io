@@ -234,7 +234,7 @@
 
   let MODE = new URLSearchParams(location.search).get("mode") === "adpost" ? "adpost" : "exp";
   function setMode(m, keep) {
-    if (m === MODE && keep) return; // 지금 탭을 다시 누르면 결과를 지우지 않음
+    if (m === MODE && keep === true) return; // 지금 탭을 다시 누르면 결과를 지우지 않음
     MODE = m;
     $("t-exp").classList.toggle("on", m === "exp");
     $("t-ad").classList.toggle("on", m === "adpost");
@@ -244,6 +244,7 @@
     $("ttl").textContent = m === "adpost" ? "💰 애드포스트 탈락원인 진단" : "🎯 체험단 탈락원인 진단";
     document.title = (m === "adpost" ? "애드포스트 탈락원인 진단" : "체험단 탈락원인 진단") + " | 블로랩";
     $("out").innerHTML = "";
+    if (keep === "init" && !["url", "text", "title"].some((k) => Q0.has(k))) return; // 처음 열 때는 주소를 그대로 둠 (?blog= 링크 유지, 앱 공유 문구만 지움)
     const id = BLNet.pickBlog($("blog").value), p = new URLSearchParams();
     if (m === "adpost") p.set("mode", "adpost");
     if (id && !/^https?:/.test(id)) p.set("blog", id);
@@ -252,7 +253,7 @@
   }
   $("t-exp").addEventListener("click", () => setMode("exp", true));
   $("t-ad").addEventListener("click", () => setMode("adpost", true));
-  setMode(MODE);
+  setMode(MODE, "init");
 
   // ---- 저장된 내 진단 결과 보기 (analyze.html?saved=<번호>, 로그인한 회원만) ----
   async function openSaved(id) {
@@ -381,8 +382,9 @@
       : q.pay === "pro_daily" ? "오늘 PRO 진단 " + q.limit + "번 중 <b>" + q.left + "번</b> 남았어요. 1번을 써요."
       : "오늘 진단 횟수를 다 써서 <b>충전 토큰 " + q.cost + "개</b>를 써요. (남은 토큰 " + Number(q.balance).toLocaleString("ko-KR") + "개)";
     memberMsg("<div class='mask'><span>" + ask + " 진단할까요?</span><div class='row'><button class='pri' type='button' id='mYes'>진단 시작</button><button type='button' id='mNo'>취소</button></div></div>");
+    const key = crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12); // 한 번 물어본 진단은 같은 열쇠 → 두 번 눌러도 한 번만 씀
     $("mNo").addEventListener("click", () => memberMsg(""));
-    $("mYes").addEventListener("click", () => doMember(q, crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12)));
+    $("mYes").addEventListener("click", () => { if ($("go").disabled) return; $("mYes").disabled = $("mNo").disabled = true; doMember(q, key); }, { once: true });
   }
   async function doMember(q, key) {
     const A = window.BLAuth, b = $("go");
