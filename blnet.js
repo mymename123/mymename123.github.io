@@ -14,7 +14,7 @@
       if (m) return m[1].toLowerCase();
     }
     // 2) blog.naver.com/아이디(/글번호) — 뒤에 .naver/.nhn 이 붙은 건 페이지 이름이라 뺌
-    var re = /blog\.naver\.com\/([A-Za-z0-9_-]{3,30})(?=$|[\/?#\s"'<>)\]])/gi;
+    var re = /blog\.naver\.com\/([A-Za-z0-9_-]{3,30})(?![A-Za-z0-9_-])(?!\.(?:naver|nhn)\b)/gi;
     while ((m = re.exec(t))) { if (!NOT_ID.test(m[1])) return m[1].toLowerCase(); }
     // 3) 네이버 앱 짧은 주소 (서버가 풀어 줌)
     m = t.match(/(?:https?:\/\/)?naver\.me\/([A-Za-z0-9]+)/);
@@ -41,6 +41,7 @@
     try { j = await res.json(); } catch (e) { j = null; }
     finally { clearTimeout(timer); }
     if (late && !j) throw new Error(MSG.slow);
+    if (j && typeof j === "object") Object.defineProperty(j, "_st", { value: res.status }); // 서버 응답 번호 (화면엔 안 씀)
     if (!j) throw new Error(res.status === 429 ? "오늘 쓸 수 있는 횟수를 다 썼어요. 내일 다시 해 주세요." : res.status >= 500 ? MSG.busy : MSG.bad);
     return j;
   }

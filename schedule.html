@@ -265,7 +265,7 @@ function renderFilters() {
     const n = s === "전체" ? items.length : s === "진행 중" ? items.filter((x) => !closed(x)).length : items.filter((x) => x.status === s).length;
     b.textContent = s + " " + n;
     b.className = s === filter ? "on" : "";
-    b.onclick = () => { filter = s; render(); };
+    b.onclick = () => { filter = s; SEL.clear(); render(); };
     f.appendChild(b);
   });
 }
@@ -313,7 +313,7 @@ function renderList() {
       <div class="acts">${nextStatus(it) ? `<button data-act="next" class="next">→ ${nextStatus(it)}</button>` : ""}<button data-act="edit">✏️ 수정</button><button data-act="del" class="danger">삭제</button></div>`;
     const a = c.querySelector(".ttl");
     a.textContent = it.title || "(이름 없음)";
-    if (it.url) a.href = it.url; else a.removeAttribute("href");
+    if (/^https?:\/\//i.test(it.url || "")) a.href = it.url; else a.removeAttribute("href");
     c.querySelector(".dd").textContent = ddText(it);
     c.querySelector(".site").textContent = [it.site, it.applyEnd ? "신청 마감 " + it.applyEnd : "", it.period ? "리뷰 기간 " + it.period : ""].filter(Boolean).join(" · ");
     c.querySelectorAll("[data-k]").forEach((el) => {
@@ -323,7 +323,16 @@ function renderList() {
         let v = el.value;
         if (k === "title") { v = v.trim(); if (!v) { el.value = it.title || ""; return; } }
         if (k === "url") { v = v.trim(); if (v && !/^https?:\/\//i.test(v)) v = "https://" + v; }
-        it[k] = v; save();
+        it[k] = v;
+        if (k === "title" || k === "site" || k === "url") { // 고치는 칸이 닫히지 않게 목록을 다시 그리지 않고 제목줄만 바꿈
+          try { localStorage.setItem(KEY, JSON.stringify(items)); } catch (e) {}
+          el.value = v; a.textContent = it.title || "(이름 없음)";
+          if (/^https?:\/\//i.test(it.url || "")) a.href = it.url; else a.removeAttribute("href");
+          c.querySelector(".site").textContent = [it.site, it.applyEnd ? "신청 마감 " + it.applyEnd : "", it.period ? "리뷰 기간 " + it.period : ""].filter(Boolean).join(" · ");
+          renderCal();
+          return;
+        }
+        save();
       });
     });
     const pk = c.querySelector(".pick");
@@ -455,8 +464,12 @@ $("icsBtn").onclick = () => {
   });
   if (!n) { alert("캘린더에 넣을 날짜가 있는 진행 중 일정이 없어요."); return; }
   L.push("END:VCALENDAR");
+  // 한 줄이 75바이트를 넘으면 접기 (캘린더 규칙)
+  const enc = new TextEncoder();
+  const fold = (line) => { let out = "", cur = "", n = 0; for (const ch of line) { const b = enc.encode(ch).length; if (n + b > 74) { out += cur + "\r\n "; cur = ""; n = 1; } cur += ch; n += b; } return out + cur; };
+  L.splice(0, L.length, ...L.map(fold));
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([L.join("\r\n")], { type: "text/calendar" }));
+  a.href = URL.createObjectURL(new Blob([L.join("\r\n")], { type: "text/calendar;charset=utf-8" }));
   a.download = "체험단일정_" + todayIso() + ".ics";
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 };

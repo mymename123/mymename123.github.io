@@ -949,7 +949,7 @@
     if (v === H.r.blog.id) { $("vsMsg").innerHTML = "<span class='err'>내 블로그와 같은 블로그예요. 친구 블로그를 넣어 주세요.</span>"; return; }
     $("vsGo").disabled = true;
     $("vsMsg").innerHTML = "<span class='spin'></span>친구 블로그를 읽는 중이에요… (5~15초)";
-    try { await finishVs(await fetchHist(v)); }
+    try { const rb = await fetchHist(v); if (window.__H === H) await finishVs(rb); }
     catch (e) { $("vsMsg").innerHTML = "<span class='err'>" + esc(e.message || "비교에 실패했어요.") + "</span>"; }
     finally { $("vsGo").disabled = false; }
   }
@@ -1055,7 +1055,7 @@
     $("go").disabled = true;
     $("msg").innerHTML = "<span class='spin'></span>첫 글부터 지금까지 읽는 중이에요… (5~15초)";
     // 앞에 본 다른 블로그 결과가 남아 헷갈리지 않게 지움
-    if (window.__H && window.__H.r && window.__H.r.blog && window.__H.r.blog.id !== pickBlog(v)) { $("out").innerHTML = ""; window.__H = null; plMain = ""; }
+    if (window.__H && window.__H.r && window.__H.r.blog && window.__H.r.blog.id !== pickBlog(v)) { $("out").innerHTML = ""; window.__H = null; plMain = ""; plFriend = ""; }
     try {
       const r = await fetchHist(v);
       if (r.blog && r.blog.id) { $("blog").value = r.blog.id; saveRecent(r.blog.id, r.blog.title); history.replaceState(null, "", "?blog=" + encodeURIComponent(r.blog.id)); }
