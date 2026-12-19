@@ -81,6 +81,7 @@
   <div class="mb-head"><span class="cm-kicker">블로랩 회원</span><h1 class="cm-h2">내 블로그</h1></div>
   <div class="cm-card"><div class="mb-wait"><span class="cm-spin" aria-hidden="true"></span>잠시만요…</div></div>
 </main>
+<script src="blnet.js"></script>
 <script src="auth.js"></script>
 <script>
   // 내 블로그: 소개글 코드로 소유 확인 → 날짜별 숫자 → 무료 첫 진단(체험단·애드포스트 한 번씩) → 지난 결과
@@ -96,12 +97,7 @@
     function num(n) { return n == null ? "-" : Number(n).toLocaleString("ko-KR"); }
     function ymd(ms) { var d = new Date(ms); return d.getFullYear() + "년 " + (d.getMonth() + 1) + "월 " + d.getDate() + "일"; }
     function dayK(s) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ""); return m ? (+m[2]) + "월 " + (+m[3]) + "일" : s; }
-    function pickId(v) {
-      var s = String(v || "").trim(), m = s.match(/blog\.naver\.com\/(?:PostList\.naver\?[^#]*?blogId=|PostView\.naver\?[^#]*?blogId=)?([a-zA-Z0-9_-]{3,30})/);
-      if (m && !/^(PostList|PostView|BlogHome|section)/i.test(m[1])) return m[1].toLowerCase();
-      m = s.match(/blogId=([a-zA-Z0-9_-]{3,30})/); if (m) return m[1].toLowerCase();
-      return /^@?[a-zA-Z0-9_-]{3,30}$/.test(s) ? s.replace(/^@/, "").toLowerCase() : "";
-    }
+    function pickId(v) { var id = BLNet.pickBlog(v); return /^https?:/.test(id) ? "" : id; }
     function wkey(id) { try { return localStorage.getItem("cm.wkey." + id) || ""; } catch (e) { return ""; } }
     function rk() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12); }
     function msg(el, text, err) { el.innerHTML = text ? '<p class="cm-msg' + (err ? " err" : "") + '" role="' + (err ? "alert" : "status") + '">' + esc(text) + "</p>" : ""; }

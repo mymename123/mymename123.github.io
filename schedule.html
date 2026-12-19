@@ -84,6 +84,21 @@
   .ev.visit { background: #e8f0fe; color: #1d4ed8; }
   .ev.ann { background: #f3f0ff; color: #6d28d9; }
   .empty { color: var(--sub); text-align: center; padding: 30px 0; }
+  .card .pick { width: 18px; height: 18px; margin: 0; flex: 0 0 auto; accent-color: var(--green); }
+  .card.sel { box-shadow: 0 0 0 2px var(--green) inset; }
+  .selbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; background: var(--card); border: 1px solid var(--green); border-radius: 10px; padding: 6px 8px; margin-bottom: 8px; font-size: 13px; }
+  .selbar[hidden] { display: none; }
+  .selbar label { display: flex; align-items: center; gap: 4px; }
+  .selbar .sp { flex: 1; }
+  .selbar button, .acts button { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 8px; cursor: pointer; font: inherit; }
+  .selbar button { padding: 4px 10px; font-size: 12.5px; }
+  button.danger { color: #b42318; border-color: #f3b4ae; }
+  button.next { background: var(--green) !important; color: #fff !important; border-color: var(--green) !important; }
+  .edit { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 6px; margin-top: 8px; }
+  .edit input, .row input, .row select { min-width: 0; width: 100%; box-sizing: border-box; }
+  .edit label { font-size: 11.5px; color: var(--sub); display: flex; flex-direction: column; }
+  .edit .full { grid-column: 1 / -1; }
+  .edit[hidden] { display: none; }
   #addBox { display: none; }
   #addBox.show { display: block; }
   .hint { font-size: 12px; color: var(--sub); margin-top: 6px; }
@@ -141,11 +156,12 @@
 <div class="wrap">
   <h1>📅 체험단 일정 관리</h1>
   <p class="sub" id="summary"></p>
-  <p class="privacy">🔒 입력한 일정은 이 기기의 브라우저에만 저장되고 어디로도 전송되지 않아요. 로그인도 필요 없어요. 폰과 PC를 같이 쓰려면 백업 내보내기 → 다른 기기에서 불러오기를 해 주세요.</p>
+  <p class="privacy">🔒 이 기기에만 저장 · 로그인 없음 · 기기 바꿀 땐 백업 내보내기 → 불러오기</p>
   <div class="bar" id="filters"></div>
   <div class="bar">
     <button id="addToggle" style="background:var(--green);border-color:var(--green);color:#fff;font-weight:bold">➕ 일정 추가</button>
     <span class="sp"></span>
+    <button id="icsBtn" title="구글·삼성·아이폰 캘린더에 넣는 파일">📆 캘린더로</button>
     <button id="exportBtn">💾 백업 내보내기</button>
     <button id="importBtn">📂 백업 불러오기</button>
     <input type="file" id="importFile" accept=".json" style="display:none">
@@ -165,11 +181,13 @@
     <div class="acts"><button id="aSave" style="background:var(--green);color:#fff;border-color:var(--green)">추가</button></div>
   </div>
   <div class="layout">
-    <div class="panel"><h2>목록 <span class="site">마감이 가까운 순</span></h2><div id="list"></div></div>
+    <div class="panel"><h2>목록 <span class="site">마감이 가까운 순</span></h2>
+      <div class="selbar" id="selBar" hidden><label><input type="checkbox" id="selAll"> 전체</label><b id="selN"></b><span class="sp"></span><button id="selDone" type="button">완료로</button><button id="selDel" type="button" class="danger">선택 삭제</button><button id="selX" type="button">해제</button></div>
+      <div id="list"></div></div>
     <div class="panel">
       <div class="cal-head"><button id="prevM">◀</button><b id="calTitle"></b><button id="nextM">▶</button><button id="todayM">오늘</button></div>
       <div class="cal" id="cal"></div>
-      <p class="hint">📢 발표 · 📍 방문 · ⏰ 리뷰 마감. 누르면 목록에서 그 캠페인으로 이동해요.</p>
+      <p class="hint">📢 발표 · 📍 방문 · ⏰ 리뷰 마감 · 누르면 목록으로</p>
     </div>
   </div>
 </div>
@@ -193,6 +211,14 @@ function daysLeft(s) {
   return Math.round((b - a) / 86400000);
 }
 const closed = (it) => it.status === "완료" || it.status === "미선정";
+// 다음 단계 (신청 → 선정 → 방문 예정 → 후기 작성 → 완료). 배송형처럼 방문일이 없으면 방문 예정을 건너뜀
+function nextStatus(it) {
+  const i = ["신청", "선정", "방문 예정", "후기 작성"].indexOf(it.status);
+  if (i < 0) return "";
+  const n = STATUSES[i + 1];
+  return n === "방문 예정" && !it.visit ? "후기 작성" : n;
+}
+const SEL = new Set(); // 고른 일정 (여러 개 한꺼번에 지우기·완료)
 
 // 상태에 따라 지금 챙겨야 할 날짜 하나
 function nextDate(it) {
@@ -267,7 +293,8 @@ function renderList() {
     const l = nextDate(it) ? daysLeft(nextDate(it).d) : null;
     c.innerHTML = `
       <div class="top">
-        <a class="ttl" target="_blank"></a>
+        <input type="checkbox" class="pick" aria-label="선택">
+        <a class="ttl" target="_blank" rel="noopener"></a>
         <span class="dd ${isHot(it) ? (l < 0 ? "over" : "hot") : ""}"></span>
       </div>
       <div class="site"></div>
@@ -277,8 +304,13 @@ function renderList() {
         <label>방문일<input type="date" data-k="visit"></label>
         <label>리뷰 마감일<input type="date" data-k="reviewEnd"></label>
       </div>
+      <div class="edit" hidden>
+        <label>캠페인 이름<input data-k="title"></label>
+        <label>사이트<input data-k="site" list="siteList"></label>
+        <label class="full">캠페인 주소<input data-k="url" placeholder="https://"></label>
+      </div>
       <textarea data-k="memo" placeholder="메모 (예약 시간, 미션 등)"></textarea>
-      <div class="acts"><button data-act="del">삭제</button></div>`;
+      <div class="acts">${nextStatus(it) ? `<button data-act="next" class="next">→ ${nextStatus(it)}</button>` : ""}<button data-act="edit">✏️ 수정</button><button data-act="del" class="danger">삭제</button></div>`;
     const a = c.querySelector(".ttl");
     a.textContent = it.title || "(이름 없음)";
     if (it.url) a.href = it.url; else a.removeAttribute("href");
@@ -287,11 +319,23 @@ function renderList() {
     c.querySelectorAll("[data-k]").forEach((el) => {
       const k = el.dataset.k;
       if (k !== "status") el.value = it[k] || "";
-      el.addEventListener("change", () => { it[k] = el.value; save(); });
+      el.addEventListener("change", () => {
+        let v = el.value;
+        if (k === "title") { v = v.trim(); if (!v) { el.value = it.title || ""; return; } }
+        if (k === "url") { v = v.trim(); if (v && !/^https?:\/\//i.test(v)) v = "https://" + v; }
+        it[k] = v; save();
+      });
     });
+    const pk = c.querySelector(".pick");
+    pk.checked = SEL.has(it.id); c.classList.toggle("sel", pk.checked);
+    pk.addEventListener("change", () => { pk.checked ? SEL.add(it.id) : SEL.delete(it.id); c.classList.toggle("sel", pk.checked); drawSel(); });
+    c.querySelector('[data-act="edit"]').onclick = (ev) => { const e = c.querySelector(".edit"); e.hidden = !e.hidden; ev.target.textContent = e.hidden ? "✏️ 수정" : "닫기"; if (!e.hidden) e.querySelector("input").focus(); };
+    const nx = c.querySelector('[data-act="next"]');
+    if (nx) nx.onclick = () => { it.status = nextStatus(it); save(); };
     c.querySelector('[data-act="del"]').onclick = () => {
       if (!confirm("'" + (it.title || "이 일정") + "'을 지울까요?")) return;
       items = items.filter((x) => x.id !== it.id);
+      SEL.delete(it.id);
       save();
     };
     box.appendChild(c);
@@ -341,6 +385,13 @@ function renderCal() {
   }
 }
 
+function drawSel() {
+  [...SEL].forEach((id) => { if (!items.some((x) => x.id === id)) SEL.delete(id); });
+  $("selBar").hidden = !SEL.size;
+  $("selN").textContent = SEL.size + "개 고름";
+  const vis = [...document.querySelectorAll("#list .pick")];
+  $("selAll").checked = vis.length > 0 && vis.every((x) => x.checked);
+}
 function render() {
   const open = items.filter((x) => !closed(x));
   const hot = open.filter(isHot);
@@ -348,6 +399,7 @@ function render() {
   renderFilters();
   renderList();
   renderCal();
+  drawSel();
 }
 
 $("prevM").onclick = () => { calBase.setMonth(calBase.getMonth() - 1); renderCal(); };
@@ -372,7 +424,41 @@ $("exportBtn").onclick = () => {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = "체험단일정_" + todayIso() + ".json";
-  a.click();
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+};
+$("selAll").onchange = () => {
+  document.querySelectorAll("#list .card").forEach((c) => { const id = c.id.slice(2); $("selAll").checked ? SEL.add(id) : SEL.delete(id); });
+  render();
+};
+$("selX").onclick = () => { SEL.clear(); render(); };
+$("selDel").onclick = () => {
+  if (!SEL.size || !confirm(SEL.size + "개 일정을 지울까요?")) return;
+  items = items.filter((x) => !SEL.has(x.id)); SEL.clear(); save();
+};
+$("selDone").onclick = () => { items.forEach((x) => { if (SEL.has(x.id) && x.status !== "미선정") x.status = "완료"; }); SEL.clear(); save(); };
+// 캘린더 파일(.ics): 진행 중 일정의 발표·방문·마감일을 하루 종일 일정으로, 하루 전 알림
+$("icsBtn").onclick = () => {
+  const esc = (t) => String(t || "").replace(/[\\;,]/g, (c) => "\\" + c).replace(/\r?\n/g, "\\n");
+  const d8 = (s) => s.replace(/-/g, "");
+  const next = (s) => { const d = new Date(s + "T00:00:00"); d.setDate(d.getDate() + 1); return iso(d).replace(/-/g, ""); };
+  const now = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+  const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//BLOGLAB//schedule//KO", "CALSCALE:GREGORIAN", "X-WR-CALNAME:체험단 일정"];
+  let n = 0;
+  items.filter((x) => !closed(x)).forEach((it) => {
+    [["announce", "📢 발표"], ["visit", "📍 방문"], ["reviewEnd", "⏰ 리뷰 마감"]].forEach(([k, lab]) => {
+      if (!it[k] || (k === "announce" && it.status !== "신청")) return;
+      n++;
+      L.push("BEGIN:VEVENT", "UID:" + it.id + "-" + k + "@bloglab", "DTSTAMP:" + now, "DTSTART;VALUE=DATE:" + d8(it[k]), "DTEND;VALUE=DATE:" + next(it[k]),
+        "SUMMARY:" + esc(lab + " " + (it.title || "")), "DESCRIPTION:" + esc([it.site, it.url, it.memo].filter(Boolean).join("\n")),
+        "BEGIN:VALARM", "TRIGGER:-PT15H", "ACTION:DISPLAY", "DESCRIPTION:" + esc(lab + " 내일"), "END:VALARM", "END:VEVENT");
+    });
+  });
+  if (!n) { alert("캘린더에 넣을 날짜가 있는 진행 중 일정이 없어요."); return; }
+  L.push("END:VCALENDAR");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([L.join("\r\n")], { type: "text/calendar" }));
+  a.download = "체험단일정_" + todayIso() + ".ics";
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 };
 $("importBtn").onclick = () => $("importFile").click();
 $("importFile").onchange = async (e) => {
@@ -380,14 +466,14 @@ $("importFile").onchange = async (e) => {
   if (!f) return;
   try {
     const data = JSON.parse(await f.text());
-    if (!Array.isArray(data)) throw new Error("형식이 달라요");
+    if (!Array.isArray(data)) throw new Error("bad");
     const have = new Set(items.map((x) => x.id));
     const add = data.filter((x) => x && x.id && !have.has(x.id));
     items = items.concat(add);
     save();
     alert(add.length + "건을 불러왔어요. (이미 있는 일정은 건너뜀)");
   } catch (err) {
-    alert("백업 파일을 못 읽었어요: " + err.message);
+    alert("백업 파일을 못 읽었어요. 블로랩에서 내보낸 .json 파일인지 확인해 주세요.");
   }
   e.target.value = "";
 };
