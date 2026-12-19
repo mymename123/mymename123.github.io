@@ -110,3 +110,5 @@ footer a { display: inline-block; padding: 9px 7px; margin: 0 !important; white-
 /* 가이드 글 끝 도구 바로가기 */
 .toolcta { margin: 22px 0 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--chip); font-size: 14.5px; line-height: 1.9; }
 .toolcta a { font-weight: 700; color: var(--green-d); white-space: nowrap; padding: 6px 2px; }
+footer.sitef { border-top: 1px solid var(--line); margin-top: 30px; padding: 18px 12px 36px; font-size: 13px; color: var(--sub); text-align: center; line-height: 1.6; }
+footer.sitef a { color: var(--sub); }
