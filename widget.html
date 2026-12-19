@@ -329,6 +329,7 @@
     e.preventDefault();
     if (window.BlogSuggest && BlogSuggest.ask($("blog"))) return; // 블로그 이름을 쳤으면 목록에서 고르게
     var id = pickId($("blog").value);
+    dropClaim();
     if (!id) return msg($("startMsg"), "네이버 블로그 주소나 아이디를 넣어 주세요. 예) blog.naver.com/아이디", true);
     ID = id; msg($("startMsg"), "");
     busy($("startBtn"), true, "확인 중");
@@ -357,7 +358,7 @@
     $("vBtn").focus();
   });
   $("vCopy").addEventListener("click", function () { copy($("vCode").textContent, $("vMsg"), "코드를 복사했어요. 소개글 끝에 붙여 넣어 주세요."); });
-  $("vBack").addEventListener("click", function () { $("verify").hidden = true; $("start").hidden = false; $("blog").focus(); });
+  $("vBack").addEventListener("click", function () { dropClaim(); $("verify").hidden = true; $("start").hidden = false; $("blog").focus(); });
   $("vBtn").addEventListener("click", async function () {
     busy($("vBtn"), true, "소개글 확인 중");
     var j = await api("wverify");
@@ -369,7 +370,9 @@
   });
 
   // ---- 2. 꾸미기 ----
+  function dropClaim() { try { sessionStorage.removeItem("cm.wclaim"); } catch (e) {} }
   function show(j, note) {
+    dropClaim(); // 관리 화면이 열렸으면 확인하던 코드는 이제 필요 없음
     V = j; D = JSON.parse(JSON.stringify(j.set)); dirty = false;
     $("start").hidden = true; $("verify").hidden = true; $("manage").hidden = false;
     step(2);
@@ -528,7 +531,7 @@
   twice($("delBtn"), "한 번 더 누르면 위젯과 저장된 정보가 지워져요", async function () {
     var j = await api("wowner", { key: ls.get(KEY(ID)), act: "delete", oldK: V.k });
     if (!j.ok) return authFail(j) || msg($("dzMsg"), A.esc(j.error || "지우지 못했어요."), true);
-    ls.del(KEY(ID));
+    ls.del(KEY(ID)); dirty = false; dropClaim();
     $("manage").hidden = true; $("start").hidden = false; step(1);
     msg($("startMsg"), "위젯과 저장된 정보를 모두 지웠어요. 블로그에 붙인 위젯 코드도 지워 주세요.");
   });
@@ -536,7 +539,7 @@
   // 소개글 확인 중에 페이지가 새로 열렸으면 (30분 안) 확인 화면으로 이어서
   (function () {
     var w = null; try { w = JSON.parse(sessionStorage.getItem("cm.wclaim") || "null"); } catch (e) {}
-    if (!w || !w.id || !w.code || Date.now() - w.t > 30 * 60000) return;
+    if (!w || !w.id || !w.code || Date.now() - w.t > 30 * 60000 || ls.get(KEY(w.id))) { try { sessionStorage.removeItem("cm.wclaim"); } catch (e) {} return; }
     var qb = new URLSearchParams(location.search).get("blog");
     if (qb && pickId(qb) !== w.id) return;
     ID = w.id; $("blog").value = w.id; $("vCode").textContent = w.code;
