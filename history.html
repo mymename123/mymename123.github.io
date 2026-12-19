@@ -267,7 +267,6 @@
     <p class="sub">연혁 · 업적 배지 · 올해 결산 · 글쓰기 성향 · 🆚 친구 대결 · 사진 저장</p>
     <label for="blog">네이버 블로그 주소</label>
     <div class="inrow"><input id="blog" placeholder="아이디, 블로그 이름 또는 주소" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url"><button class="paste" id="paste" type="button">📋 붙여넣기</button></div>
-    <p class="hint">아이디 · 블로그 이름 · 글 주소 · 앱 공유 링크 모두 돼요</p>
     <div class="recent" id="recent" hidden></div>
     <button class="go" id="go">히스토리 보기</button>
     <p class="note" id="msg">공개 정보만 읽음 · 로그인 없음 · 결과 저장 안 함</p>
@@ -514,7 +513,7 @@
     else if ((P.recent || []).length) h += `<h2 style="margin-top:16px">🆕 최근 다녀간 곳</h2><div class="chips">${P.recent.map((n) => `<span>${esc(n)}</span>`).join("")}</div>`;
     if ((P.regions || []).length) h += `<h2 style="margin-top:16px">🗺️ 자주 간 동네</h2><div class="chips">${P.regions.map((g) => `<span>${esc(g.name)}<b>${g.count}</b></span>`).join("")}</div>`;
     const basis = !P.deep ? (P.failed ? "글 속 지도를 다 읽지 못해서 최근 글 일부만 센 값이에요." : "최근 글 일부만 센 값이에요.")
-      : !P.count ? "글 " + fmt(P.from) + "개를 열어 봤는데 지도(장소)를 넣은 글이 없어요. 글쓰기에서 📍장소를 넣으면 여기에 모여요."
+      : !P.count ? "글 " + fmt(P.from) + "개를 열어 봤는데 지도(장소)를 넣은 글이 없어요. 글에 지도(장소)를 넣으면 여기에 모여요."
       : (P.full ? "글 " + fmt(P.from) + "개를 모두 열어" : "최근 글 " + fmt(P.from) + "개를 열어") + " 본문에 넣은 지도(장소)를 셌어요. 같은 곳은 여러 글에 넣어도 1곳으로 세요.";
     return h + `<p class="cap">${basis}${P.deep && P.missed ? " 글 " + fmt(P.missed) + "개는 읽지 못해서 빠졌어요." : ""}</p>`;
   }
@@ -652,10 +651,10 @@
     $("out").innerHTML =
       (!S.full && S.total ? `<div class="warn">글이 ${fmt(S.total)}개로 많아서 ${fmt((r.read || {}).posts)}개를 골라 읽고 나머지는 추정했어요. 연도별 수는 대략적인 값이에요.</div>` : "") +
       `<div class="card hero" id="heroCard">
-        <div class="k">MY BLOG HISTORY</div>
+        <div class="k">내 블로그 히스토리</div>
         <div class="who">${B.profile ? `<img class="pf" src="${esc(B.profile)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}<div style="min-width:0">
           <h2>${esc(B.title || B.id)}</h2>
-          <div class="since">${esc(B.nick || "")}${B.nick ? " · " : ""}@${esc(B.id)}${since ? " · BLOGGER SINCE " + since : ""}</div>
+          <div class="since">${esc(B.nick || "")}${B.nick ? " · " : ""}@${esc(B.id)}${since ? " · " + since + "년부터" : ""}</div>
           <span class="type">${esc(window.__H.type)}</span></div></div>
         <div class="tags" id="heroTags">${heroTags(r)}</div>
         <div class="big">
@@ -687,8 +686,8 @@
         ${EY ? `<div><b>${fmt(EY.likes)}개</b><span>올해 받은 공감${EY.complete ? "" : " (최근 글)"}</span></div><div><b>${fmt(EY.comments)}개</b><span>올해 받은 댓글${EY.complete ? "" : " (최근 글)"}</span></div>` : ""}
         <div class="wide"><b>${yBest ? esc(yBest.title) : "-"}</b><span>올해 반응 1위 글${yBest ? " · ❤️ " + fmt(yBest.likes) + " 💬 " + fmt(yBest.comments) : ""}</span></div>
       </div></div>` +
-      `<div class="card"><h2>📈 연도별 글 수</h2>${vbars((S.years || []).map((y) => ({ label: y.year + "년", short: "'" + String(y.year).slice(2), v: y.count })), { aria: "연도별 글 수", every: (S.years || []).length > 12 ? 2 : 1 })}
-        ${!S.full ? `<p class="cap">일부를 골라 읽고 추정한 값이에요.</p>` : ""}</div>` +
+      ((S.years || []).length < 2 ? "" : `<div class="card"><h2>📈 연도별 글 수</h2>${vbars((S.years || []).map((y) => ({ label: y.year + "년", short: "'" + String(y.year).slice(2), v: y.count })), { aria: "연도별 글 수", every: (S.years || []).length > 12 ? 2 : 1 })}
+        ${!S.full ? `<p class="cap">일부를 골라 읽고 추정한 값이에요.</p>` : ""}</div>`) +
       (months.length ? `<div class="card"><h2>🗓️ 최근 ${months.length}개월 글 수</h2>${vbars(months.map((m) => ({ label: m.month.replace("-", "년 ") + "월", short: months.length <= 12 ? +m.month.slice(5) + "월" : m.month.slice(2, 4) + "." + +m.month.slice(5), v: m.count })), { aria: "월별 글 수", every: months.length > 12 ? 3 : 1 })}
         <p class="cap">최근 30일 ${fmt(S.last30)}개 · 90일 ${fmt(S.last90)}개 · 1년 ${fmt(S.last365)}개${S.perWeek != null ? " · 전체 평균 주 " + S.perWeek + "개" : ""}</p></div>` : "") +
       `<div class="card"><h2>🚀 성장 지표</h2><div class="facts">
@@ -716,7 +715,7 @@
           ${ownShare != null ? `<div><b>${fmt(E.own)}개</b><span>내돈내산 표시 글 (${ownShare}%)</span></div>` : ""}
           ${E.videos ? `<div><b>${fmt(E.videos)}개</b><span>영상 넣은 글</span></div>` : ""}
         </div>
-        <p class="cap">협찬 수는 제목·카테고리에 '협찬·체험단·제공받아·원고료' 같은 말이 들어간 글을 센 대략적인 값이에요${S.sponsored ? " (글 " + fmt(S.sponsored.from) + "개 확인)" : ""}.${E.from ? " 내돈내산·영상은 최근 글 " + fmt(E.from) + "개 기준이에요." : ""} 애드포스트·협찬 수익은 네이버가 공개하지 않아서 넣지 못했어요.</p>
+        <p class="cap">협찬 = 제목·카테고리 키워드로 센 대략값${S.sponsored ? " (글 " + fmt(S.sponsored.from) + "개)" : ""}${E.from ? " · 내돈내산·영상은 최근 " + fmt(E.from) + "개 기준" : ""} · 수익은 비공개라 제외</p>
       </div>` +
       `<div class="card" id="placeBox">${placeHtml(r)}</div>` +
       ((r.best || []).length ? `<div class="card best"><h2>❤️ 반응 좋은 글 TOP ${r.best.length}</h2>${r.best.map((b, i) => `<a href="${postUrl(B.id, b.logNo)}" target="_blank" rel="noopener"><span class="r">${i + 1}</span><span class="tt">${esc(b.title)}</span><span class="m">❤️ ${fmt(b.likes)} · 💬 ${fmt(b.comments)}${b.date ? " · " + ymd(b.date) : ""}${b.category ? " · " + esc(cleanCat(b.category)) : ""}</span></a>`).join("")}<p class="cap">공감과 댓글(2배)을 합친 순서 · 최근 글 ${fmt(E.from)}개 중</p></div>` : "") +
@@ -785,9 +784,9 @@
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hh);
     ctx.fillStyle = "rgba(255,255,255,.06)"; ctx.beginPath(); ctx.arc(W - 80, 120, 260, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = "#fff"; ctx.textBaseline = "top";
-    ctx.font = "700 30px " + F; ctx.globalAlpha = .8; ctx.fillText(wrapped ? Y.year + " BLOG WRAPPED" : "MY BLOG HISTORY", 72, 72); ctx.globalAlpha = 1;
+    ctx.font = "700 30px " + F; ctx.globalAlpha = .8; ctx.fillText(wrapped ? Y.year + " 블로그 결산" : "내 블로그 히스토리", 72, 72); ctx.globalAlpha = 1;
     ctx.font = "800 64px " + F; let y = wrapText(ctx, B.title || B.id, 72, 122, W - 144, 76, 2);
-    ctx.font = "500 30px " + F; ctx.globalAlpha = .85; ctx.fillText("@" + B.id + (S.firstDate ? "  ·  BLOGGER SINCE " + kd(S.firstDate).getUTCFullYear() : ""), 72, y + 8); ctx.globalAlpha = 1;
+    ctx.font = "500 30px " + F; ctx.globalAlpha = .85; ctx.fillText("@" + B.id + (S.firstDate ? "  ·  " + kd(S.firstDate).getUTCFullYear() + "년부터" : ""), 72, y + 8); ctx.globalAlpha = 1;
     y += 62;
     ctx.font = "700 28px " + F; const tp = "✦ " + H.type; const tw = ctx.measureText(tp).width + 44;
     ctx.fillStyle = "rgba(255,255,255,.16)"; rr(ctx, 72, y, tw, 52, 26); ctx.fill(); ctx.fillStyle = "#fff"; ctx.fillText(tp, 94, y + 11);
@@ -1049,6 +1048,7 @@
   }
 
   async function run() {
+    if ($("go").disabled) return; // 이미 읽는 중이면 두 번 돌지 않게
     if (window.BlogSuggest && BlogSuggest.ask($("blog"))) return; // 블로그 이름을 쳤으면 목록에서 고르게
     const v = pickBlog($("blog").value) || pickBlog(onlyId($("blog").value)) || $("blog").value.trim();
     if (!pickBlog(v)) { $("msg").innerHTML = "<span class='err'>네이버 블로그 주소나 아이디를 넣어 주세요. 예) myblog123 또는 https://blog.naver.com/아이디</span>"; return; }
@@ -1056,6 +1056,7 @@
     $("msg").innerHTML = "<span class='spin'></span>첫 글부터 지금까지 읽는 중이에요… (5~15초)";
     // 앞에 본 다른 블로그 결과가 남아 헷갈리지 않게 지움
     if (window.__H && window.__H.r && window.__H.r.blog && window.__H.r.blog.id !== pickBlog(v)) { $("out").innerHTML = ""; window.__H = null; plMain = ""; plFriend = ""; }
+    const slow = setTimeout(() => { if ($("go").disabled) $("msg").innerHTML = "<span class='spin'></span>글이 많아서 조금 더 걸려요 · 잠시만요"; }, 15000);
     try {
       const r = await fetchHist(v);
       if (r.blog && r.blog.id) { $("blog").value = r.blog.id; saveRecent(r.blog.id, r.blog.title); history.replaceState(null, "", "?blog=" + encodeURIComponent(r.blog.id)); }
@@ -1066,7 +1067,7 @@
       $("msg").textContent = "다 읽었어요 · 페이지를 나가면 사라져요";
     } catch (e) {
       $("msg").innerHTML = "<span class='err'>" + esc(e.message || "분석에 실패했어요.") + "</span>";
-    } finally { $("go").disabled = false; }
+    } finally { clearTimeout(slow); $("go").disabled = false; }
   }
   $("go").addEventListener("click", run);
   $("blog").addEventListener("keydown", (e) => { if (e.key === "Enter") run(); });

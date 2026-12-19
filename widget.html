@@ -154,7 +154,7 @@
   <div class="top">
     <span class="cm-kicker">내 블로그 히스토리 · NEW</span>
     <h1 class="cm-h1">블로그 업적 위젯</h1>
-    <p class="cm-lead">업적 · 레벨 → 내 블로그 사이드바 · 숫자는 하루 몇 번 자동 갱신</p>
+    <p class="cm-lead">업적 · 레벨 → 내 블로그 사이드바 · 숫자는 하루 몇 번 자동 갱신 · 💻 PC에서 하는 걸 추천</p>
     <ol class="steps" id="steps">
       <li class="on"><b>1</b>본인 확인</li>
       <li><b>2</b>위젯 꾸미기</li>
@@ -199,7 +199,7 @@
       <section class="cm-card ch" aria-labelledby="whoH">
         <div class="who">
           <div class="nm"><span class="cm-kicker">내 블로그</span><b id="whoH">-</b><span class="cm-cap" id="whoSub"></span></div>
-          <span class="cm-pill navy" id="whoLv">LEVEL 1</span>
+          <span class="cm-pill navy" id="whoLv">레벨 1</span>
         </div>
         <div class="lvbox"><div class="t"><span id="lvTxt"></span><span id="lvNext"></span></div><div class="cm-bar"><i id="lvBar" style="width:0%"></i></div></div>
         <div class="row"><button class="cm-btn" type="button" id="refreshBtn">숫자 새로 읽기</button><a class="cm-btn" id="profLink" href="#" target="_blank" rel="noopener">내 공개 프로필 보기</a></div>
@@ -374,7 +374,7 @@
     var s = j.snap || {}, ach = j.ach || { list: [] };
     $("whoH").textContent = nameOf(s);
     $("whoSub").textContent = (s.nick && s.title ? s.title + " · " : "") + "blog.naver.com/" + ID + (s.at ? " · " + A.ymd(s.at) + " 기준" : "");
-    $("whoLv").textContent = "LEVEL " + ach.level;
+    $("whoLv").textContent = "레벨 " + ach.level;
     $("lvTxt").textContent = "업적 " + ach.count + " / " + ach.total + "단계";
     $("lvNext").textContent = ach.nextLevelAt != null ? "다음 레벨까지 " + (ach.nextLevelAt - ach.sum) + "단계" : "최고 레벨";
     var base = [0, 3, 6, 10, 15, 20, 26, 33, 41, 50][ach.level - 1] || 0;

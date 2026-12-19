@@ -223,8 +223,9 @@ const SEL = new Set(); // 고른 일정 (여러 개 한꺼번에 지우기·완�
 // 상태에 따라 지금 챙겨야 할 날짜 하나
 function nextDate(it) {
   if (closed(it)) return null;
-  if (it.status === "신청") return it.announce ? { d: it.announce, k: "발표" } : null;
-  if ((it.status === "선정" || it.status === "방문 예정") && it.visit && daysLeft(it.visit) >= 0) return { d: it.visit, k: "방문" };
+  if (it.status === "신청" && it.announce && daysLeft(it.announce) >= 0) return { d: it.announce, k: "발표" };
+  if (it.status === "신청" && !it.visit && !it.reviewEnd) return it.announce ? { d: it.announce, k: "발표" } : null;
+  if ((it.status === "신청" || it.status === "선정" || it.status === "방문 예정") && it.visit && daysLeft(it.visit) >= 0) return { d: it.visit, k: "방문" };
   return it.reviewEnd ? { d: it.reviewEnd, k: "마감" } : null;
 }
 function isHot(it) {
@@ -419,7 +420,8 @@ $("addToggle").onclick = () => { $("addBox").classList.toggle("show"); if ($("ad
 document.getElementById("year").textContent = new Date().getFullYear();
 $("aSave").onclick = () => {
   const title = $("aTitle").value.trim();
-  if (!title) { $("aTitle").focus(); return; }
+  if (!title) { $("aTitle").focus(); $("aTitle").placeholder = "캠페인 이름을 넣어 주세요"; $("aTitle").style.borderColor = "#d92d20"; return; }
+  $("aTitle").style.borderColor = "";
   items.unshift({
     id: "s" + Date.now(), t: Date.now(), title, site: $("aSite").value.trim(), url: $("aUrl").value.trim(),
     status: $("aStatus").value, announce: $("aAnn").value, visit: $("aVisit").value, reviewEnd: $("aDue").value, memo: ""

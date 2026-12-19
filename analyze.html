@@ -104,6 +104,7 @@
   .hint { font-size: 12.5px; color: var(--sub); margin: 0 0 10px; }
   .quick { display: none; border: 1px dashed var(--line); border-radius: 12px; padding: 10px 12px; margin: 0 0 12px; font-size: 13px; line-height: 1.6; background: var(--soft); }
   .quick b { color: var(--text); }
+  .quick summary { cursor: pointer; padding: 4px 0; }
   .quick ol { margin: 4px 0 0; padding-left: 18px; }
   .quick .ib { margin-top: 8px; border: 0; border-radius: 999px; padding: 9px 14px; font: inherit; font-weight: 700; background: var(--green); color: #fff; cursor: pointer; }
   @media (pointer: coarse), (max-width: 640px) { .quick { display: block; } }
@@ -141,18 +142,17 @@
 <div class="wrap">
   <div class="card">
     <h1 id="ttl">🎯 체험단 탈락원인 진단</h1>
-    <div class="tabs" role="tablist"><button id="t-exp" class="on" role="tab">🎯 체험단 탈락</button><button id="t-ad" role="tab">💰 애드포스트 탈락</button></div>
+    <div class="tabs" role="tablist"><button id="t-exp" class="on" role="tab">🎯 체험단 진단</button><button id="t-ad" role="tab">💰 애드포스트 진단</button></div>
     <p class="sub" id="lead"></p>
     <label for="blog">네이버 블로그 주소</label>
     <div class="inrow"><input id="blog" placeholder="아이디, 블로그 이름 또는 주소" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url"><button class="paste" id="paste" type="button">📋 붙여넣기</button></div>
-    <p class="hint">아이디 · 블로그 이름 · 글 주소 · 앱 공유 링크 모두 돼요</p>
-    <div class="quick" id="quick">📱 <b>폰에서 더 빠르게</b>
+    <details class="quick" id="quick"><summary>📱 <b>폰 공유로 바로 열기</b></summary>
       <ol id="qsteps">
         <li><b>안드로이드</b>: ⋮ → 홈 화면에 추가 → 블로그 앱 <b>공유 → 블로랩</b></li>
         <li><b>아이폰</b>: 블로그 앱 <b>공유 → 링크 복사</b> → 📋</li>
       </ol>
       <button class="ib" id="install" type="button" hidden>📲 홈 화면에 추가</button>
-    </div>
+    </details>
     <div class="recent" id="recent" hidden></div>
     <button class="go" id="go">블로그 분석 시작</button>
     <p class="note" id="msg">공개 글만 읽음 · 로그인 없음 · 결과는 "가능성"과 "개선점"</p>
@@ -216,7 +216,7 @@
     $("out").innerHTML =
       (demo ? "<div class='demo'>⚠️ 아직 분석 서버가 연결되지 않아 <b>예시 결과</b>를 보여 드려요.</div>" : "") + SAVED +
       `<div class="card"><div class="total"><div class="ring" style="border:6px solid ${color(score)};font-size:20px">${r.passed}/${r.known}</div>
-        <div><b>${esc(r.blog.title || r.blog.id)}</b><br><span class="sub">애드포스트 알려진 기준 점검${r.byAI ? " · AI 종합 평가" : ""}</span>
+        <div><b>${esc(r.blog.title || r.blog.id)}</b><br><span class="sub">알려진 기준 ${r.known}개 중 ${r.passed}개 충족${r.known < (r.checks || []).length ? " · " + ((r.checks || []).length - r.known) + "개는 확인 불가" : ""}${r.byAI ? " · AI 종합 평가" : ""}</span>
         <p style="margin:6px 0 0">${esc(rep.summary)}</p></div></div></div>` +
       `<div class="card"><h2>📋 기준 점검</h2>` + (r.checks || []).map((x) =>
         `<div class="chk"><span class="ic">${ic(x.ok)}</span><span>${esc(x.label)} <span class="sub" style="font-size:12.5px">(${esc(x.need)})</span></span><span class="v">${esc(x.value)}</span><span class="d">${esc(x.detail)}</span></div>`).join("") +
@@ -233,7 +233,8 @@
   }
 
   let MODE = new URLSearchParams(location.search).get("mode") === "adpost" ? "adpost" : "exp";
-  function setMode(m) {
+  function setMode(m, keep) {
+    if (m === MODE && keep) return; // 지금 탭을 다시 누르면 결과를 지우지 않음
     MODE = m;
     $("t-exp").classList.toggle("on", m === "exp");
     $("t-ad").classList.toggle("on", m === "adpost");
@@ -243,10 +244,14 @@
     $("ttl").textContent = m === "adpost" ? "💰 애드포스트 탈락원인 진단" : "🎯 체험단 탈락원인 진단";
     document.title = (m === "adpost" ? "애드포스트 탈락원인 진단" : "체험단 탈락원인 진단") + " | 블로랩";
     $("out").innerHTML = "";
-    history.replaceState(null, "", m === "adpost" ? "?mode=adpost" : location.pathname);
+    const id = BLNet.pickBlog($("blog").value), p = new URLSearchParams();
+    if (m === "adpost") p.set("mode", "adpost");
+    if (id && !/^https?:/.test(id)) p.set("blog", id);
+    const qs = p.toString();
+    history.replaceState(null, "", qs ? "?" + qs : location.pathname);
   }
-  $("t-exp").addEventListener("click", () => setMode("exp"));
-  $("t-ad").addEventListener("click", () => setMode("adpost"));
+  $("t-exp").addEventListener("click", () => setMode("exp", true));
+  $("t-ad").addEventListener("click", () => setMode("adpost", true));
   setMode(MODE);
 
   // ---- 저장된 내 진단 결과 보기 (analyze.html?saved=<번호>, 로그인한 회원만) ----
@@ -327,6 +332,7 @@
   drawRecent();
 
   async function run() {
+    if ($("go").disabled) return; // 이미 읽는 중이면 두 번 돌지 않게
     if (window.BlogSuggest && BlogSuggest.ask($("blog"))) return; // 블로그 이름을 쳤으면 목록에서 고르게
     const v = pickBlog($("blog").value) || pickBlog(onlyId($("blog").value)) || $("blog").value.trim();
     if (!pickBlog(v)) { $("msg").innerHTML = "<span class='err'>네이버 블로그 주소나 아이디를 넣어 주세요. 예) myblog123 또는 https://blog.naver.com/아이디</span>"; return; }
@@ -345,7 +351,7 @@
       if (MODE !== mode0) return; // 기다리는 사이 다른 진단 탭으로 바꿨으면 결과를 버림
       if (r.mode === "adpost" ? !Array.isArray(r.checks) : !Array.isArray(r.items)) throw new Error("결과를 읽지 못했어요. 잠시 뒤 다시 해 주세요.");
       r.mode === "adpost" ? showAd(r, false) : show(r, false);
-      if (r.blog && r.blog.id) { $("blog").value = r.blog.id; saveRecent(r.blog.id, r.blog.title); }
+      if (r.blog && r.blog.id) { $("blog").value = r.blog.id; saveRecent(r.blog.id, r.blog.title); history.replaceState(null, "", "?" + new URLSearchParams(Object.assign(MODE === "adpost" ? { mode: "adpost" } : {}, { blog: r.blog.id }))); }
       $("msg").textContent = "분석 끝 · 페이지를 나가면 사라져요";
     } catch (e) {
       $("msg").innerHTML = "<span class='err'>" + esc(e.message || "분석에 실패했어요. 잠시 뒤 다시 해 주세요.") + "</span>";

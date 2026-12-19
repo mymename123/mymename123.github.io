@@ -104,3 +104,9 @@ header.sh { background: var(--navy); border-bottom: 1px solid var(--navy-line); 
   .cm-card { padding: 20px 18px; }
   .cm-sec { padding-top: 44px; }
 }
+
+/* 바닥글 링크: 손가락으로 누르기 쉽게, 낱말 중간에서 안 끊기게 */
+footer a { display: inline-block; padding: 9px 7px; margin: 0 !important; white-space: nowrap; }
+/* 가이드 글 끝 도구 바로가기 */
+.toolcta { margin: 22px 0 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--chip); font-size: 14.5px; line-height: 1.9; }
+.toolcta a { font-weight: 700; color: var(--green-d); white-space: nowrap; padding: 6px 2px; }

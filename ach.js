@@ -102,7 +102,7 @@
     // 아래: 레벨 · 사이트
     var by = H - 96;
     x.font = "700 28px " + FF;
-    var pill = "LEVEL " + (opt.level || 1) + (opt.count ? "  ·  업적 " + opt.count + "개" : "");
+    var pill = "레벨 " + (opt.level || 1) + (opt.count ? "  ·  업적 " + opt.count + "개" : "");
     var pw = x.measureText(pill).width + 56;
     x.fillStyle = "rgba(43,212,138,.14)"; roundRect(x, W / 2 - pw / 2, by - 92, pw, 56, 28); x.fill();
     x.fillStyle = "#2bd48a"; x.fillText(pill, W / 2, by - 54);
