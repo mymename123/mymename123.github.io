@@ -108,7 +108,8 @@
     var A = window.BLAuth, main = document.getElementById("main");
     var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
     var $ = function (id) { return document.getElementById(id); };
-    var HEAD = '<div class="co-head"><a class="cm-back" href="me.html">← 내 블로그</a><span class="cm-kicker">블로랩 회원</span><h1 class="cm-h2">AI 콘텐츠 코치</h1></div>';
+    var HEAD0 = '<div class="co-head"><span class="cm-kicker">블로랩 회원</span><h1 class="cm-h2">AI 콘텐츠 코치</h1></div>';
+    var HEAD = HEAD0.replace('<span', '<a class="cm-back" href="me.html">← 내 블로그</a><span');
     var D = null, CHAT = { list: [], left: null, limit: 20 }, ASKING = false;
     var EX = ["지금 내 블로그에서 어떤 글을 쓰는 게 좋을까?", "최근 조회수가 감소한 이유가 뭘까?", "기존 게시글 중 개선할 만한 글을 찾아줘", "내가 잘 다루지 않는 분야 중 성장 가능성이 있는 주제는?", "다음 주 콘텐츠 계획을 만들어줘", "최근 작성한 글의 문제점을 분석해 줘", "내 블로그의 장기적인 성장 방향을 제안해 줘"];
     var PICK = (new URLSearchParams(location.search).get("blog") || "").toLowerCase();
@@ -116,10 +117,9 @@
     function ymd(ms) { var d = new Date(ms); return d.getFullYear() + "년 " + (d.getMonth() + 1) + "월 " + d.getDate() + "일"; }
     function rk() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12); }
     function api(path, body) {
-      return A.fetch(path, body ? { method: "POST", body: JSON.stringify(body), timeout: 120000 } : { timeout: 45000 }).then(function (r) { return r.json(); })
-        .catch(function (e) { return { ok: false, error: e && e.name === "AbortError" ? "서버 응답이 너무 늦어요. 잠시 뒤 다시 해 주세요." : "인터넷 연결을 확인하고 다시 해 주세요." }; });
+      return A.call(path, body);
     }
-    function gate(title, text, btn) { main.innerHTML = HEAD + '<div class="cm-card co-card"><h2 class="cm-h3">' + esc(title) + '</h2><p class="cm-cap">' + text + "</p>" + (btn || "") + "</div>"; }
+    function gate(title, text, btn) { main.innerHTML = (A.on() && A.token() ? HEAD : HEAD0) + '<div class="cm-card co-card"><h2 class="cm-h3">' + esc(title) + '</h2><p class="cm-cap">' + text + "</p>" + (btn || "") + "</div>"; }
     function postLink(p) { return '<a href="https://blog.naver.com/' + esc(D.blog) + "/" + esc(p.logNo) + '" target="_blank" rel="noopener">' + esc(p.title) + "</a>"; }
 
     function load() {
@@ -156,15 +156,19 @@
       var name = (D.blogs.filter(function (x) { return x.id === D.blog; })[0] || {}).title || D.blog;
       return '<section class="cm-card co-card">' + chips +
         '<div class="co-run"><button class="cm-btn pri" id="run" type="button"' + (D.left ? "" : " disabled") + ">🧭 " + (D.last ? "다시 분석하기" : "지금 분석하기") + "</button>" +
-        '<p class="cm-cap"><b>' + esc(name) + "</b> · 오늘 " + D.left + "/" + D.limit + "번 남음" + (D.last ? " · 마지막 " + ymd(D.last.at) : "") + "</p></div>" +
+        '<p class="cm-cap"><b>' + esc(name) + "</b> · 오늘 " + D.left + "/" + D.limit + "번 남음" + (D.last && D.last.at ? " · 마지막 " + ymd(D.last.at) : "") + "</p></div>" +
         '<div id="rmsg">' + (err ? '<p class="cm-msg err" role="alert">' + esc(err) + "</p>" : "") + "</div></section>";
     }
 
+    var RK = "";
     function run() {
       var b = $("run");
       b.disabled = true; b.innerHTML = '<span class="cm-spin" aria-hidden="true"></span> 글을 읽고 분석하는 중 (30초쯤)';
       $("rmsg").innerHTML = ""; // 앞 오류 문구가 "분석하는 중" 옆에 남지 않게
-      api("/coach/run", { rk: rk(), blog: D.blog }).then(function (j) {
+      // 답이 늦어 끊긴 뒤 다시 누르면 같은 번호로 보냄 → 서버가 같은 분석으로 알아봐서 횟수를 두 번 쓰지 않음
+      RK = RK || rk();
+      api("/coach/run", { rk: RK, blog: D.blog }).then(function (j) {
+        if (!(j && j.slow)) RK = "";
         if (j && j.ok) { D.last = { id: j.id, at: j.at, result: j.result }; D.left = Math.max(0, D.left - 1); draw(); return; }
         draw((j && j.error) || "분석하지 못했어요.");
       });

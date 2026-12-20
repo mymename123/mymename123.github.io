@@ -346,18 +346,21 @@
     b.innerHTML = "<span class='spin'></span>최근 글을 읽는 중… (10~20초)";
     const mode0 = MODE;
     $("msg").textContent = "";
+    // 오래 걸릴 때 멈춘 것처럼 보이지 않게 (히스토리와 같은 줄)
+    const slow = setTimeout(() => { if (b.disabled) $("msg").innerHTML = "<span class='spin'></span>조금 더 걸려요 · 잠시만요"; }, 25000);
     try {
-      const r = await BLNet.json(WORKER_URL + "?blog=" + encodeURIComponent(v) + (MODE === "adpost" ? "&mode=adpost" : ""), {}, 90000);
+      const r = await BLNet.json(WORKER_URL + "?blog=" + encodeURIComponent(v) + (MODE === "adpost" ? "&mode=adpost" : ""), {}, 60000);
       if (r.status === "need_login") { $("msg").innerHTML = "<span class='err'>" + esc(r.error) + "</span> <a href='login.html?r=" + encodeURIComponent(location.pathname + location.search) + "'>로그인하기</a>"; return; }
       if (r.error) throw new Error(BLNet.ko(r.error, "분석에 실패했어요. 잠시 뒤 다시 해 주세요."));
       if (MODE !== mode0) return; // 기다리는 사이 다른 진단 탭으로 바꿨으면 결과를 버림
-      if (r.mode === "adpost" ? !Array.isArray(r.checks) : !Array.isArray(r.items)) throw new Error("결과를 읽지 못했어요. 잠시 뒤 다시 해 주세요.");
+      if (!r.blog || (r.mode === "adpost" ? !Array.isArray(r.checks) || typeof r.passed !== "number" || typeof r.known !== "number" : !Array.isArray(r.items))) throw new Error("결과를 읽지 못했어요. 잠시 뒤 다시 해 주세요.");
       r.mode === "adpost" ? showAd(r, false) : show(r, false);
       if (r.blog && r.blog.id) { $("blog").value = r.blog.id; saveRecent(r.blog.id, r.blog.title); history.replaceState(null, "", "?" + new URLSearchParams(Object.assign(MODE === "adpost" ? { mode: "adpost" } : {}, { blog: r.blog.id }))); }
       $("msg").textContent = "분석 끝 · 페이지를 나가면 사라져요";
     } catch (e) {
       $("msg").innerHTML = "<span class='err'>" + esc(e.message || "분석에 실패했어요. 잠시 뒤 다시 해 주세요.") + "</span>";
     } finally {
+      clearTimeout(slow);
       b.disabled = false;
       b.textContent = "블로그 분석 시작";
     }

@@ -103,8 +103,7 @@
     function msg(el, text, err) { el.innerHTML = text ? '<p class="cm-msg' + (err ? " err" : "") + '" role="' + (err ? "alert" : "status") + '">' + esc(text) + "</p>" : ""; }
     function busy(btn, on, label) { if (!btn) return; btn.disabled = on; if (on) { btn.dataset.l = btn.dataset.l || btn.textContent; btn.innerHTML = '<span class="cm-spin" aria-hidden="true"></span> ' + esc(label || ""); } else if (btn.dataset.l) btn.textContent = btn.dataset.l; }
     function api(path, body) {
-      return A.fetch(path, body ? { method: "POST", body: JSON.stringify(body), timeout: 120000 } : { timeout: 45000 }).then(function (r) { return r.json(); })
-        .catch(function (e) { return { ok: false, error: e && e.name === "AbortError" ? "서버 응답이 너무 늦어요. 잠시 뒤 다시 해 주세요." : "인터넷 연결을 확인하고 다시 해 주세요." }; });
+      return A.call(path, body);
     }
     function gate(title, text, btn) { main.innerHTML = HEAD + '<div class="cm-card mb-card"><h2 class="cm-h3">' + esc(title) + '</h2><p class="cm-cap">' + text + "</p>" + (btn || "") + "</div>"; }
 
@@ -275,13 +274,18 @@
         });
       });
     }
+    var RKS = {};
     function run(k, btn, again) {
       if (BUSY) return; BUSY = true;
       main.querySelectorAll("[data-k], [id^=go-], [id^=no-]").forEach(function (x) { x.disabled = true; });
       busy(btn, true, "최근 글을 읽는 중… (10~20초)");
       // 다시 진단할 때 토큰을 쓸 차례면 위에서 이미 물어봤으니 확인 표시를 같이 보냄
-      api("/me/diagnose", { kind: k, rk: rk(), blog: D.blog.id, confirm: again ? "tokens" : undefined }).then(function (j) {
+      // 답이 늦어 끊긴 뒤 같은 진단을 다시 누르면 같은 번호로 보냄 (서버가 두 번 세지 않게)
+      var key = k + "|" + D.blog.id;
+      RKS[key] = RKS[key] || rk();
+      api("/me/diagnose", { kind: k, rk: RKS[key], blog: D.blog.id, confirm: again ? "tokens" : undefined }).then(function (j) {
         BUSY = false;
+        if (!j.slow) delete RKS[key];
         if (j.ok && j.id) { location.href = "analyze.html?saved=" + encodeURIComponent(j.id); return; }
         load();
         setTimeout(function () { var m = $("dmsg"); if (m) msg(m, j.error || "진단에 실패했어요. 잠시 뒤 다시 해 주세요.", true); }, 400);

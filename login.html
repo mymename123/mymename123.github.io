@@ -221,7 +221,7 @@
       else {
         wait("로그인 방법을 연결하는 중이에요…");
         A.fetch("/auth/link", { method: "POST", body: JSON.stringify({ code: lk, v: A.verifier() }) }).then(function (r) { A.verifierDone(); return r.json(); })
-          .then(function (j) { showMe(j && j.ok ? (PN[j.p] || "") + " 로그인을 연결했어요. 이제 어느 것으로 로그인해도 같은 회원이에요." : (j && j.error) || ERR.server, !(j && j.ok)); })
+          .then(function (j) { showMe(j && j.ok ? (PN[j.p] || "") + " 로그인을 연결했어요. 이제 어느 것으로 로그인해도 같은 회원이에요." : (j && j.error && /[가-힣]/.test(j.error) ? j.error : ERR.server), !(j && j.ok)); })
           .catch(function () { showMe("인터넷 연결을 확인하고 다시 해 주세요.", true); });
       }
     } else if (err && A.token()) { // 로그인돼 있는 채로 추가하다가 취소·실패
