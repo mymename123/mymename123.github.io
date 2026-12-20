@@ -30,7 +30,14 @@
       if (t) h.set("Authorization", "Bearer " + t);
       if (opt.body && !h.has("Content-Type")) h.set("Content-Type", "application/json");
       opt.headers = h;
-      return fetch(API + path, opt);
+      // opt.timeout(ms)을 주면 그 시간 안에 답이 없을 때 끊음 (안 끊으면 "잠시만요…"가 끝없이 돎)
+      var ms = +opt.timeout || 0, timer = 0;
+      if (ms && !opt.signal && typeof AbortController !== "undefined") { var ctl = new AbortController(); opt.signal = ctl.signal; timer = setTimeout(function () { ctl.abort(); }, ms); }
+      delete opt.timeout;
+      var p = fetch(API + path, opt);
+      if (!timer) return p;
+      // 본문(json)을 다 읽을 때까지가 한 번의 요청이라, 머리말만 오고 멈춘 경우도 같이 끊김
+      return p.then(function (r) { var done = function () { clearTimeout(timer); }; ["json", "text"].forEach(function (k) { var f = r[k].bind(r); r[k] = function () { return f().then(function (v) { done(); return v; }, function (e) { done(); throw e; }); }; }); return r; }, function (e) { clearTimeout(timer); throw e; });
     },
     me: function (fresh) {
       if (!get(TK)) return Promise.resolve({ ok: true, login: false });
@@ -72,6 +79,7 @@
   var btn = null;
   function here() { return location.pathname + location.search; }
   function paint() {
+    menuLink();
     if (!btn) return;
     var nick = get(TK) ? (get(NK) || "내 정보") : "";
     if (nick) {
@@ -89,6 +97,21 @@
       btn.textContent = "로그인";
     }
   }
+  // 로그인한 회원에게만 ☰ 메뉴 맨 위에 '내 블로그' (회원 화면으로 가는 길이 머리말 이름 단추뿐이었음)
+  function menuLink() {
+    var nav = document.getElementById("mnav");
+    if (!nav) return;
+    var a = nav.querySelector("a[data-me]");
+    if (!get(TK)) { if (a) a.remove(); return; }
+    if (a) return;
+    a = document.createElement("a");
+    a.href = "me.html"; a.textContent = "내 블로그"; a.setAttribute("data-me", "1");
+    if (/\/me\.html$/.test(location.pathname)) a.className = "on";
+    nav.insertBefore(a, nav.firstChild);
+  }
+  // 로그아웃한 뒤 뒤로 가기로 돌아오면 브라우저가 예전 화면(회원 정보)을 그대로 보여 줌 → 로그인 상태가 달라졌으면 새로 읽음
+  var had = !!get(TK);
+  window.addEventListener("pageshow", function (e) { if (e.persisted && had !== !!get(TK)) location.reload(); });
   function mount() {
     if (!A.on() || btn) return;
     var row = document.querySelector("header.sh .sh-in");

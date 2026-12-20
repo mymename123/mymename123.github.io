@@ -30,7 +30,7 @@
   .tr-item:last-child { border-bottom: 0; }
   .tr-thumb { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; background: var(--chip); display: block; }
   .tr-it { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-  .tr-it a.t { color: var(--text); font-weight: 700; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tr-it a.t { color: var(--text); font-weight: 700; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 8px 0; }
   .tr-it a.t:hover { color: var(--green); }
   .tr-tags { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; font-size: 12.5px; }
   .tr-eng { display: inline-flex; align-items: center; gap: 3px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--sub); }
@@ -131,7 +131,7 @@
     var A = window.BLAuth, main = document.getElementById("main");
     var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
     var $ = function (id) { return document.getElementById(id); };
-    var HEAD = '<div class="tr-head"><span class="cm-kicker">블로랩 회원</span><h1 class="cm-h2">콘텐츠 유통 추적기</h1></div>';
+    var HEAD = '<div class="tr-head"><a class="cm-back" href="me.html">← 내 블로그</a><span class="cm-kicker">블로랩 회원</span><h1 class="cm-h2">콘텐츠 유통 추적기</h1></div>';
     var ENG = ["naver", "daum", "brave", "google"], EN = { naver: "네이버", daum: "다음", brave: "Brave", google: "구글" };
     var TYPE = { link: "원문 링크", quote: "문장 인용", copy: "복제 의심", title: "같은 제목" };
     var ID = new URLSearchParams(location.search).get("id") || "";
@@ -140,8 +140,8 @@
     function ymd(ms) { if (!ms) return "-"; var d = new Date(ms); return d.getFullYear() + "." + (d.getMonth() + 1) + "." + d.getDate(); }
     function ago(ms) { if (!ms) return "아직 안 찾음"; var m = Math.round((Date.now() - ms) / 60000); return m < 1 ? "방금" : m < 60 ? m + "분 전" : m < 1440 ? Math.round(m / 60) + "시간 전" : Math.round(m / 1440) + "일 전"; }
     function api(path, body) {
-      return A.fetch(path, body ? { method: "POST", body: JSON.stringify(body) } : {}).then(function (r) { return r.json(); })
-        .catch(function () { return { ok: false, error: "인터넷 연결을 확인하고 다시 해 주세요." }; });
+      return A.fetch(path, body ? { method: "POST", body: JSON.stringify(body), timeout: 120000 } : { timeout: 45000 }).then(function (r) { return r.json(); })
+        .catch(function (e) { return { ok: false, error: e && e.name === "AbortError" ? "서버 응답이 너무 늦어요. 잠시 뒤 다시 해 주세요." : "인터넷 연결을 확인하고 다시 해 주세요." }; });
     }
     function gate(title, text, btn) { main.innerHTML = HEAD + '<div class="cm-card tr-card"><h2 class="cm-h3">' + esc(title) + '</h2><p class="cm-cap">' + text + "</p>" + (btn || "") + "</div>"; }
     function note(t, err) { return t ? '<p class="cm-msg' + (err ? " err" : "") + '" role="' + (err ? "alert" : "status") + '">' + esc(t) + "</p>" : ""; }
@@ -155,6 +155,8 @@
         if (j && j.status === "need_login") { A.clear(); load(); return; }
         if (!j || !j.ok) { gate("불러오지 못했어요", esc((j && j.error) || "잠시 뒤 다시 해 주세요."), '<div><button class="cm-btn" type="button" onclick="location.reload()">다시 불러오기</button></div>'); return; }
         L = j;
+        // 서버 답에 빠진 칸이 있어도 "잠시만요…"에서 멈추지 않게 기본값을 채움
+        L.blogs = L.blogs || []; L.posts = L.posts || []; L.engines = L.engines || {}; L.stats = L.stats || {}; L.stats.found = L.stats.found || {};
         if (!L.blogs.length) { gate("내 블로그를 먼저 등록해 주세요", "내 블로그로 확인한 블로그의 글만 추적할 수 있어요.", '<div><a class="cm-btn pri" href="me.html">내 블로그 등록하기</a></div>'); return; }
         drawList();
       });
@@ -163,10 +165,12 @@
     // ---- 대시보드 ----
     function drawList() {
       var s = L.stats, E = L.engines;
+      // 자동 찾기가 목록을 다시 그릴 때 치고 있던 주소가 지워지지 않게 기억해 둠
+      var old = $("url"), keep = old ? { v: old.value, f: document.activeElement === old, a: old.selectionStart, b: old.selectionEnd } : null;
       var box = function (k, v, cls) { return '<div class="tr-num' + (cls ? " " + cls : "") + '"><span>' + k + "</span><b>" + v + "</b></div>"; };
       var eng = ENG.map(function (e) { return E[e] ? box(EN[e] + " 발견", num(s.found[e])) : box(EN[e], "연결 안 됨", "off"); }).join("");
       main.innerHTML = HEAD +
-        '<section class="cm-card tr-card"><form class="tr-add" id="addF"><input class="cm-input" id="url" type="url" inputmode="url" placeholder="내 글 주소 (blog.naver.com/아이디/글번호)" aria-label="추적할 글 주소" autocomplete="off"><button class="cm-btn pri" id="addB" type="submit">추가</button><button class="cm-btn" id="recentB" type="button">최근 글 10개</button></form>' +
+        '<section class="cm-card tr-card"><form class="tr-add" id="addF" novalidate><input class="cm-input" id="url" type="text" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="내 글 주소 (blog.naver.com/아이디/글번호)" aria-label="추적할 글 주소" autocomplete="off"><button class="cm-btn pri" id="addB" type="submit">추가</button><button class="cm-btn" id="recentB" type="button">최근 글 10개</button></form>' +
         '<p class="cm-cap">추적 ' + s.posts + "/" + L.max + "개 · 오늘 다시 찾기 " + L.left + "/" + L.dayLimit + "번 · " + L.recheckDays + "일마다 자동으로 찾아요</p>" +
         '<div id="lmsg">' + note(msg, /못|없|넘|다 썼|해 주세요/.test(msg)) + "</div></section>" +
         '<section class="cm-card tr-card" aria-labelledby="sH"><h2 class="cm-h3" id="sH">유통 현황</h2><div class="tr-nums">' +
@@ -175,8 +179,14 @@
         '<section class="cm-card tr-card" aria-labelledby="pH"><h2 class="cm-h3" id="pH">추적 중인 글</h2>' +
         (L.posts.length ? '<ul class="tr-list">' + L.posts.map(item).join("") + "</ul>" : '<p class="tr-empty">아직 없어요. 위에 글 주소를 넣거나 최근 글 10개를 눌러 주세요.</p>') + "</section>";
       msg = "";
+      if (keep && keep.v) { $("url").value = keep.v; if (keep.f) { $("url").focus(); try { $("url").setSelectionRange(keep.a, keep.b); } catch (e) {} } }
       setTimeout(autoRun, 0);
-      $("addF").addEventListener("submit", function (e) { e.preventDefault(); add({ url: $("url").value.trim() }, $("addB"), "추가하는 중"); });
+      $("addF").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var u = $("url").value.trim();
+        if (u && !/^https?:\/\//i.test(u)) u = "https://" + u.replace(/^\/+/, ""); // 안내 글자처럼 blog.naver.com/… 만 넣어도 되게
+        add({ url: u }, $("addB"), "추가하는 중");
+      });
       $("recentB").addEventListener("click", function () { add({ recent: 10, blog: L.blogs[0].id }, $("recentB"), "불러오는 중"); });
       main.querySelectorAll("[data-check]").forEach(function (b) { b.addEventListener("click", function () { check(b.getAttribute("data-check"), b, function (j) { msg = j.ok ? "찾았어요: " + j.found + "곳" + (j.newN ? " (새로 " + j.newN + "곳)" : "") : j.error; load(); }); }); });
     }
