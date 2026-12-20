@@ -315,6 +315,7 @@
     var opt = body ? { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "text/plain" } } : {};
     try {
       var j = await BLNet.json(W + "?" + p.toString(), opt, 30000);
+      if (!j || typeof j !== "object") throw new Error(BLNet.MSG.bad);
       if (j.ok == null) j.ok = (j._st || 200) < 400 && !j.error;
       if (j.error) j.error = BLNet.ko(j.error, "처리하지 못했어요. 잠시 뒤 다시 해 주세요.");
       return j;
@@ -371,9 +372,15 @@
 
   // ---- 2. 꾸미기 ----
   function dropClaim() { try { sessionStorage.removeItem("cm.wclaim"); } catch (e) {} }
+  // 서버 답에 빠진 칸이 있어도 화면이 멈추거나 "undefined"가 보이지 않게
+  function fill(j) {
+    j.set = j.set || {}; j.ach = j.ach || {}; j.ach.list = j.ach.list || [];
+    j.ach.level = +j.ach.level || 1; j.ach.count = +j.ach.count || 0; j.ach.total = +j.ach.total || 0;
+    return j;
+  }
   function show(j, note) {
     dropClaim(); // 관리 화면이 열렸으면 확인하던 코드는 이제 필요 없음
-    V = j; D = JSON.parse(JSON.stringify(j.set)); dirty = false;
+    V = fill(j); D = JSON.parse(JSON.stringify(j.set)); dirty = false;
     $("start").hidden = true; $("verify").hidden = true; $("manage").hidden = false;
     step(2);
     var s = j.snap || {}, ach = j.ach || { list: [] };
@@ -429,7 +436,7 @@
     var j = await api("wowner", { key: ls.get(KEY(ID)), act: "set", set: D });
     busy($("saveBtn"), false);
     if (!j.ok) { $("saveSt").textContent = j.error || "저장하지 못했어요."; return authFail(j); }
-    V = j; D = JSON.parse(JSON.stringify(j.set)); dirty = false;
+    V = fill(j); D = JSON.parse(JSON.stringify(j.set)); dirty = false;
     $("saveSt").textContent = "저장했어요. 블로그에 붙인 위젯에도 반영돼요.";
     step(3); preview();
   });
