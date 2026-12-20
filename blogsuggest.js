@@ -69,6 +69,14 @@
     function reserve(on) {
       if (held) { held.style.marginBottom = held._bsMb || ""; held = null; }
       if (!on) return;
+      // 목록 밑에 깔리는 누를 것(버튼·링크·칸)이 없으면 그대로 둠 (PC 첫 화면처럼 버튼이 칸 옆에 있을 때 화면이 들썩이지 않게)
+      var br = box.getBoundingClientRect(), hit = false;
+      Array.prototype.forEach.call(document.querySelectorAll("button, a[href], input, select, textarea"), function (el) {
+        if (hit || el === inp || box.contains(el) || el.disabled || !el.offsetParent) return;
+        var r = el.getBoundingClientRect();
+        if (r.width && r.height && r.left < br.right && r.right > br.left && r.top < br.bottom && r.bottom > br.top) hit = true;
+      });
+      if (!hit) return;
       var bottom = inp.offsetTop + inp.offsetHeight, under = false;
       // 같은 묶음 안에서 칸 아래 줄에 다른 것(버튼)이 있으면 칸 바로 밑을, 아니면 묶음 밑을 비움
       Array.prototype.forEach.call(wrap.children, function (el) { if (el !== inp && el !== box && el !== sr && !el.hidden && el.offsetHeight && el.offsetTop >= bottom - 2) under = true; });
@@ -184,7 +192,7 @@
     function release() { if (!down) return; down = false; clearTimeout(downT); setTimeout(shut, 0); }
     document.addEventListener("pointerdown", function (e) {
       if (box.hidden || e.target === inp || box.contains(e.target)) return;
-      down = true; clearTimeout(downT); downT = setTimeout(release, 1500);
+      down = true; clearTimeout(downT); // 오래 누르고 있어도 누르는 동안에는 접지 않음
     }, true);
     document.addEventListener("click", release);
     document.addEventListener("pointercancel", release, true);

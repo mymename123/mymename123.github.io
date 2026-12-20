@@ -83,6 +83,7 @@
   .ev.due { background: #fdecec; color: #b42318; }
   .ev.visit { background: #e8f0fe; color: #1d4ed8; }
   .ev.ann { background: #f3f0ff; color: #6d28d9; }
+  .ev { color: #14532d; } /* 바탕이 늘 밝은 색이라 글자는 어두운 색으로 고정 (어두운 화면에서 흰 글자가 되면 안 보임) */
   .ev i { font-style: normal; } .ev b { font-weight: inherit; }
   .cal .d.has { cursor: pointer; }
   .cal .d.has:focus-visible { outline: 3px solid var(--green); outline-offset: 1px; }
@@ -91,6 +92,8 @@
   .day > b { font-size: 14px; }
   .day button.ev { border: 0; font: inherit; font-size: 14px; text-align: left; padding: 10px 12px; min-height: 42px; border-radius: 8px; white-space: normal; margin: 0; }
   .privacy.warn { color: #b42318; font-weight: 600; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .privacy.warn { color: #ffb4ab; } }
+  :root[data-theme="dark"] .privacy.warn { color: #ffb4ab; }
   .empty { color: var(--sub); text-align: center; padding: 30px 0; }
   .card .pick { width: 18px; height: 18px; margin: 0; flex: 0 0 auto; accent-color: var(--green); }
   .card.sel { box-shadow: 0 0 0 2px var(--green) inset; }
@@ -259,7 +262,7 @@ function ddText(it) {
 
 const KEY = "chmoa-schedule-v1";
 // 저장된 값이나 백업 파일이 깨져 있어도 화면이 멈추지 않게: 쓸 수 있는 일정만 남기고 모양을 맞춤
-const isDay = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+const isDay = (v) => { if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false; const d = new Date(v + "T00:00:00"); return !isNaN(d) && iso(d) === v; }; // 2026-99-99 같은 없는 날짜는 버림
 function clean(list) {
   if (!Array.isArray(list)) return [];
   const seen = new Set();
@@ -267,7 +270,7 @@ function clean(list) {
     x.id = String(x.id);
     if (!STATUSES.includes(x.status)) x.status = "신청";
     ["announce", "visit", "reviewEnd"].forEach((k) => { if (!isDay(x[k])) x[k] = ""; });
-    ["title", "site", "url", "memo"].forEach((k) => { x[k] = x[k] == null ? "" : String(x[k]); });
+    ["title", "site", "url", "memo"].forEach((k) => { x[k] = typeof x[k] === "string" || typeof x[k] === "number" ? String(x[k]) : ""; });
     return x;
   });
 }
@@ -287,14 +290,19 @@ function persist() {
 function save() { persist(); render(); }
 // 칸을 고치는 중에는 목록을 통째로 다시 그리지 않음 (다음 칸을 누른 게 날아가서 두 번 눌러야 했음)
 // → 저장하고 그 카드의 남은 날·달력·개수만 바꾸고, 칸에서 손을 떼면 순서까지 다시 그림
-let pendingRender = false;
+let pendingRender = false, ptrDown = false, ptrT = 0;
 const editing = () => { const a = document.activeElement; return !!(a && $("list").contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && a.type !== "checkbox"); };
 function softSave(card, it) {
   persist();
   setTimeout(() => {
-    if (!editing()) { pendingRender = false; render(); return; }
+    if (!editing() && !ptrDown) { render(); return; }
     pendingRender = true;
     if (card && card.isConnected) {
+      // 보이는 글자와 눌렀을 때 하는 일이 어긋나지 않게 다음 단계 버튼도 맞춤
+      const nx = card.querySelector('[data-act="next"]'), ns = nextStatus(it);
+      if (nx) { nx.hidden = !ns; if (ns) nx.textContent = "→ " + ns; }
+      const sel = card.querySelector('select[data-k="status"]');
+      if (sel && sel.value !== it.status) sel.value = it.status;
       const l = nextDate(it) ? daysLeft(nextDate(it).d) : null, dd = card.querySelector(".dd");
       card.className = "card" + (isHot(it) ? " hot" : "") + (closed(it) ? " done" : "") + (SEL.has(it.id) ? " sel" : "");
       dd.className = "dd " + (isHot(it) ? (l < 0 ? "over" : "hot") : "");
@@ -304,7 +312,25 @@ function softSave(card, it) {
   }, 0);
 }
 // 다른 탭에서 바꾸면 이 탭도 맞춤
-window.addEventListener("storage", (e) => { if (e.key === KEY && !editing()) load(); });
+window.addEventListener("storage", (e) => {
+  if (e.key !== KEY) return;
+  if (!editing()) { load(); return; }
+  // 고치는 중이면 화면은 그대로 두고 내용만 합침 (안 합치면 다음 저장 때 다른 탭에서 넣은 일정이 지워짐). 지금 고치는 일정은 이 탭 것을 씀
+  let inc;
+  try { inc = clean(JSON.parse(e.newValue || "[]")); } catch (x) { return; }
+  const cur = document.activeElement.closest(".card"), curId = cur ? cur.id.slice(2) : "";
+  const byId = new Map(items.map((x) => [x.id, x]));
+  const mine = byId.get(curId);
+  items = inc.map((x) => {
+    const o = byId.get(x.id);
+    if (!o) return x;
+    if (o === mine) return o;
+    Object.keys(o).forEach((k) => delete o[k]); // 같은 물건을 그대로 고쳐 써야 화면의 버튼들이 옛 값을 붙들지 않음
+    return Object.assign(o, x);
+  });
+  if (mine && !items.includes(mine)) items.unshift(mine);
+  pendingRender = true;
+});
 
 function renderFilters() {
   const f = $("filters");
@@ -359,7 +385,7 @@ function renderList() {
         <label class="full">캠페인 주소<input data-k="url" placeholder="https://"></label>
       </div>
       <textarea data-k="memo" placeholder="메모 (예약 시간, 미션 등)"></textarea>
-      <div class="acts">${nextStatus(it) ? `<button data-act="next" class="next">→ ${nextStatus(it)}</button>` : ""}<button data-act="edit">✏️ 수정</button><button data-act="del" class="danger">삭제</button></div>`;
+      <div class="acts"><button data-act="next" class="next"${nextStatus(it) ? "" : " hidden"}>→ ${nextStatus(it)}</button><button data-act="edit">✏️ 수정</button><button data-act="del" class="danger">삭제</button></div>`;
     const a = c.querySelector(".ttl");
     a.textContent = it.title || "(이름 없음)";
     if (/^https?:\/\//i.test(it.url || "")) a.href = it.url; else a.removeAttribute("href");
@@ -391,7 +417,7 @@ function renderList() {
     pk.addEventListener("change", () => { pk.checked ? SEL.add(it.id) : SEL.delete(it.id); c.classList.toggle("sel", pk.checked); drawSel(); });
     c.querySelector('[data-act="edit"]').onclick = (ev) => { const e = c.querySelector(".edit"); e.hidden = !e.hidden; ev.target.textContent = e.hidden ? "✏️ 수정" : "닫기"; if (!e.hidden) e.querySelector("input").focus(); };
     const nx = c.querySelector('[data-act="next"]');
-    if (nx) nx.onclick = () => { it.status = nextStatus(it); save(); };
+    if (nx) nx.onclick = () => { const ns = nextStatus(it); if (!ns) return; it.status = ns; save(); };
     c.querySelector('[data-act="del"]').onclick = () => {
       if (!confirm("'" + (it.title || "이 일정") + "'을 지울까요?")) return;
       items = items.filter((x) => x.id !== it.id);
@@ -495,9 +521,9 @@ function render() {
   drawSel();
 }
 
-$("prevM").onclick = () => { calBase.setMonth(calBase.getMonth() - 1); renderCal(); };
-$("nextM").onclick = () => { calBase.setMonth(calBase.getMonth() + 1); renderCal(); };
-$("todayM").onclick = () => { calBase = new Date(); calBase.setDate(1); renderCal(); };
+$("prevM").onclick = () => { calBase.setMonth(calBase.getMonth() - 1); calDay = ""; renderCal(); };
+$("nextM").onclick = () => { calBase.setMonth(calBase.getMonth() + 1); calDay = ""; renderCal(); };
+$("todayM").onclick = () => { calBase = new Date(); calBase.setDate(1); calDay = ""; renderCal(); };
 $("aStatus").innerHTML = STATUSES.map((s) => `<option>${s}</option>`).join("");
 $("addToggle").onclick = () => { $("addBox").classList.toggle("show"); if ($("addBox").classList.contains("show")) $("aTitle").focus(); };
 document.getElementById("year").textContent = new Date().getFullYear();
@@ -581,8 +607,14 @@ $("importFile").onchange = async (e) => {
   }
   e.target.value = "";
 };
-// 칸에서 손을 떼면 미뤄 둔 다시 그리기(순서 맞추기)를 함
-$("list").addEventListener("focusout", () => setTimeout(() => { if (pendingRender && !editing()) render(); }, 0));
+// 칸에서 손을 떼면 미뤄 둔 다시 그리기(순서 맞추기)를 함. 버튼을 누르는 도중에 그리면 버튼이 사라져 누른 게 날아가므로, 누르기가 끝난 뒤에
+const later = () => setTimeout(() => { if (pendingRender && !editing() && !ptrDown) render(); }, 0);
+const ptrEnd = () => { if (!ptrDown) return; ptrDown = false; clearTimeout(ptrT); later(); };
+document.addEventListener("pointerdown", () => { ptrDown = true; clearTimeout(ptrT); }, true);
+document.addEventListener("click", ptrEnd); // 버튼이 할 일을 끝낸 뒤
+document.addEventListener("pointercancel", ptrEnd, true);
+document.addEventListener("pointerup", () => { clearTimeout(ptrT); ptrT = setTimeout(ptrEnd, 350); }, true); // click 이 안 오는 경우(끌기 등)
+$("list").addEventListener("focusout", later);
 load();
 </script>
 <script>

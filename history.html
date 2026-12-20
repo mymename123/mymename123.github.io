@@ -859,8 +859,13 @@
     $("shotTip").textContent = TIP0;
     $("shot").hidden = false; $("shotX").focus();
     // 폰 뒤로 가기를 누르면 페이지가 아니라 이 창만 닫히게 (결과는 저장이 안 돼서 나가면 사라짐)
-    if (!shotHist) { try { history.pushState({ shot: 1 }, ""); shotHist = true; } catch (e) {} }
+    // 뒤로 → 앞으로 로 이미 창 기록 위에 와 있으면 또 쌓지 않음
+    if (history.state && history.state.shot) shotHist = true;
+    else if (!shotHist) { try { history.pushState({ shot: 1 }, ""); shotHist = true; } catch (e) {} }
   }
+  // 주소 바꾸기: 사진 창 기록 위에서 바꿔도, 창을 닫고 돌아간 기록에 같은 주소가 남게 기억해 둠
+  let wantUrl = "";
+  function setUrl(u) { wantUrl = u; try { history.replaceState(history.state, "", u); } catch (e) {} }
   const TIP0 = $("shotTip").textContent;
   let shotHist = false;
   function closeShot(fromBack) {
@@ -870,7 +875,10 @@
     const had = shotHist; shotHist = false;
     if (had && fromBack !== true) { try { history.back(); } catch (e) {} }
   }
-  addEventListener("popstate", () => { if (!$("shot").hidden) closeShot(true); else shotHist = false; });
+  addEventListener("popstate", () => {
+    if (!$("shot").hidden) closeShot(true); else shotHist = !!(history.state && history.state.shot);
+    if (wantUrl && location.search !== wantUrl) { try { history.replaceState(history.state, "", wantUrl); } catch (e) {} }
+  });
   $("shotX").addEventListener("click", () => closeShot());
   $("shot").addEventListener("click", (e) => { if (e.target === $("shot")) closeShot(); });
   document.addEventListener("keydown", (e) => {
@@ -991,14 +999,14 @@
     const ra = window.__H.r;
     if (rb.blog.id === ra.blog.id) { $("vsMsg").innerHTML = "<span class='err'>내 블로그와 같은 블로그예요. 친구 블로그를 넣어 주세요.</span>"; return; }
     $("vsBlog").value = rb.blog.id;
-    history.replaceState(null, "", "?blog=" + encodeURIComponent(ra.blog.id) + "&vs=" + encodeURIComponent(rb.blog.id));
+    setUrl("?blog=" + encodeURIComponent(ra.blog.id) + "&vs=" + encodeURIComponent(rb.blog.id));
     // 결과는 바로 보여 주고, 글 속 지도(발도장·다녀간 장소)는 뒤에서 두 블로그 다 센 뒤 그 줄만 더해 다시 그림
     plFriend = rb.blog.id;
     rb.places = Object.assign({}, rb.places, { scanning: true });
     const my = ++vsSeq, job = scanPlaces(rb);
     showVs(rb);
     $("vsRes").scrollIntoView({ behavior: "smooth", block: "start" });
-    const prog = () => { if (my === vsSeq && $("vsMsg")) $("vsMsg").innerHTML = "<span class='spin'></span>📍 장소 세는 중 · 나 " + plProg(ra.blog.id) + " · 친구 " + plProg(rb.blog.id); };
+    const prog = () => { if (my === vsSeq && window.__H && window.__H.r === ra && $("vsMsg")) $("vsMsg").innerHTML = "<span class='spin'></span>📍 장소 세는 중 · 나 " + plProg(ra.blog.id) + " · 친구 " + plProg(rb.blog.id); };
     prog();
     document.addEventListener("plstep", prog);
     try { applyPlaces(rb, await job); } catch (e) { rb.places = Object.assign({}, rb.places, { scanning: false, failed: true }); }
@@ -1090,11 +1098,11 @@
     $("go").disabled = true;
     $("msg").innerHTML = "<span class='spin'></span>첫 글부터 지금까지 읽는 중이에요… (5~15초)";
     // 앞에 본 다른 블로그 결과가 남아 헷갈리지 않게 지움
-    if (window.__H && window.__H.r && window.__H.r.blog && window.__H.r.blog.id !== pickBlog(v)) { $("out").innerHTML = ""; window.__H = null; plMain = ""; plFriend = ""; }
+    if (window.__H && window.__H.r && window.__H.r.blog && window.__H.r.blog.id !== pickBlog(v)) { $("out").innerHTML = ""; window.__H = null; plMain = ""; plFriend = ""; vsSeq++; }
     const slow = setTimeout(() => { if ($("go").disabled) $("msg").innerHTML = "<span class='spin'></span>글이 많아서 조금 더 걸려요 · 잠시만요"; }, 15000);
     try {
       const r = await fetchHist(v);
-      if (r.blog && r.blog.id) { $("blog").value = r.blog.id; saveRecent(r.blog.id, r.blog.title); history.replaceState(null, "", "?blog=" + encodeURIComponent(r.blog.id)); }
+      if (r.blog && r.blog.id) { $("blog").value = r.blog.id; saveRecent(r.blog.id, r.blog.title); setUrl("?blog=" + encodeURIComponent(r.blog.id)); }
       plMain = r.blog.id; plFriend = "";
       r.places = Object.assign({}, r.places, { scanning: true });
       startPlaces(r);
