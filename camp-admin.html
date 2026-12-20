@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<title>협찬지도 관리</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="camp.css">
+</head>
+<body class="cp-page">
+<header class="sh"><div class="sh-in">
+  <a class="cp-logo" href="camp.html"><svg width="22" height="26" viewBox="0 0 22 26" aria-hidden="true"><path d="M11 1.5a9 9 0 0 0-9 9c0 6.3 9 14 9 14s9-7.7 9-14a9 9 0 0 0-9-9z" fill="#2bd48a"/><circle cx="11" cy="10.5" r="3.5" fill="#0e1a2b"/></svg><span data-camp-name>협찬지도</span><span class="cp-tag">관리</span></a>
+  <nav class="cp-nav" aria-label="주요 메뉴"><a href="camp.html">지도</a><a href="camp-owner.html">사장님</a></nav>
+</div></header>
+<main class="cp-sec cp-narrow" id="main"></main>
+<script src="auth.js"></script>
+<script src="camp-core.js"></script>
+<script>
+// 협찬지도 관리: 입점 신청 확인(공개·반려·멈춤), 블로거가 추천한 가게 목록. 관리자 계정만 서버가 내어 줌
+(function () {
+  "use strict";
+  var C = window.Camp, esc = C.esc, main = document.getElementById("main"), busy = false;
+  Array.prototype.forEach.call(document.querySelectorAll("[data-camp-name]"), function (el) { el.textContent = C.CAMP.name; });
+  var ST = { pending: "확인 중", live: "공개 중", paused: "쉬는 중", rejected: "반려" };
+  function note(msg, err) { return msg ? '<div class="cp-note' + (err ? " err" : "") + '" role="' + (err ? "alert" : "status") + '">' + esc(msg) + "</div>" : ""; }
+  function card(s) {
+    return '<article class="cp-item cp-store" data-id="' + esc(s.id) + '">' +
+      '<div class="cp-head2"><label style="display:flex;gap:10px;align-items:flex-start;min-width:0">' + (s.status === "pending" ? '<input type="checkbox" class="pick" style="width:20px;height:20px;margin-top:3px;flex:none" aria-label="' + esc(s.name) + ' 고르기">' : "") + '<span><b style="font-size:17px">' + esc(s.name) + '</b><span class="cp-meta" style="display:block">' + esc(s.cat + " · " + s.addr) + "</span></span></label>" + '<span class="cp-st ' + esc(s.status) + '">' + (ST[s.status] || "") + "</span></div>" +
+      '<div class="cp-kv"><span>제공</span><b>' + esc(s.offer + " · " + C.won(s.price)) + "</b></div>" +
+      '<div class="cp-kv"><span>당일 방문</span><b>' + esc(C.dayText(s.days) + " " + C.hourText(s.from, s.to) + " · 하루 " + s.teams + "팀 · " + (s.minBuddy ? "이웃 " + s.minBuddy + "명+" : "누구나")) + "</b></div>" +
+      (s.keywords.length ? '<div class="cp-kv"><span>키워드</span><b>' + esc(s.keywords.join(", ")) + "</b></div>" : "") +
+      (s.phone ? '<div class="cp-kv"><span>전화</span><b>' + esc(s.phone) + "</b></div>" : "") +
+      '<div class="cp-kv"><span>좌표</span><b>' + (s.lat != null ? s.lat + ", " + s.lng : "없음") + "</b></div>" +
+      (s.note ? note(s.note) : "") +
+      '<div class="cp-row">' + (s.place ? '<a class="cp-btn sm" href="' + esc(s.place) + '" target="_blank" rel="noopener">네이버 지도</a>' : "") +
+      (s.status !== "live" ? '<button type="button" class="cp-btn sm dark" data-act="approve">공개</button>' : '<button type="button" class="cp-btn sm" data-act="pause">멈춤</button>') +
+      (s.status !== "rejected" ? '<button type="button" class="cp-btn sm" data-act="reject">반려</button>' : "") + "</div>" +
+      '<div class="cp-fr geo" hidden><div class="cp-f"><input class="cp-in lat" inputmode="decimal" placeholder="위도 37.54" aria-label="위도"></div><div class="cp-f"><input class="cp-in lng" inputmode="decimal" placeholder="경도 127.07" aria-label="경도"></div></div>' +
+      '<div class="cp-f why" hidden><input class="cp-in" maxlength="100" placeholder="반려 사유" aria-label="반려 사유"></div>' +
+      '<div class="cp-msg"></div></article>';
+  }
+  function paint(j) {
+    var pend = j.stores.filter(function (s) { return s.status === "pending"; }).length;
+    main.innerHTML = "<h2>입점 신청 " + pend + "건 · 전체 " + j.stores.length + "곳</h2>" +
+      (pend > 1 ? '<div class="cp-row cp-store" style="align-items:center"><label style="flex:none;display:flex;gap:8px;align-items:center"><input type="checkbox" id="all" style="width:20px;height:20px"> 모두 고르기</label><button type="button" class="cp-btn sm dark" id="bulk">고른 가게 공개</button></div>' : "") +
+      '<div id="bulkMsg" class="cp-store"></div>' +
+      (j.stores.length ? j.stores.map(card).join("") : '<div class="cp-empty">신청이 없어요</div>') +
+      "<h2>블로거 추천 " + j.suggest.length + "곳</h2>" +
+      (j.suggest.length ? '<div class="cp-item cp-store">' + j.suggest.map(function (g) { return '<div class="cp-kv"><span>' + (g.place ? '<a href="' + esc(g.place) + '" target="_blank" rel="noopener">' + esc(g.name) + "</a>" : esc(g.name)) + "</span><b>" + g.n + "명</b></div>"; }).join("") + "</div>" : '<div class="cp-empty">아직 없어요</div>');
+  }
+  function load() {
+    if (!window.BLAuth || !window.BLAuth.token()) { main.innerHTML = '<a class="cp-btn pri" style="max-width:320px" href="login.html?r=' + encodeURIComponent("/camp-admin.html") + '">로그인</a>'; return Promise.resolve(); }
+    return C.api("/camp/admin").then(function (j) { if (j && j.ok) paint(j); else main.innerHTML = note((j && j.error) || "불러오지 못했어요.", true); });
+  }
+  function act(el, what) {
+    var id = el.getAttribute("data-id"), body = { id: id, act: what };
+    var lat = parseFloat(el.querySelector(".lat").value), lng = parseFloat(el.querySelector(".lng").value);
+    if (what === "approve" && isFinite(lat) && isFinite(lng)) { body.lat = lat; body.lng = lng; }
+    if (what === "reject") body.note = el.querySelector(".why input").value.trim();
+    return C.post("/camp/admin", body).then(function (j) {
+      if (j && j.ok) return true;
+      if (j && j.status === "need_geo") el.querySelector(".geo").hidden = false;
+      el.querySelector(".cp-msg").innerHTML = note((j && j.error) || "바꾸지 못했어요.", true);
+      return false;
+    });
+  }
+  main.addEventListener("click", function (e) {
+    var t = e.target;
+    if (t.id === "all") { Array.prototype.forEach.call(main.querySelectorAll(".pick"), function (c) { c.checked = t.checked; }); return; }
+    var b = t.closest("button");
+    if (!b || busy) return;
+    if (b.id === "bulk") {
+      var cards = Array.prototype.filter.call(main.querySelectorAll(".cp-store[data-id]"), function (c) { var p = c.querySelector(".pick"); return p && p.checked; });
+      if (!cards.length) { document.getElementById("bulkMsg").innerHTML = note("고른 가게가 없어요", true); return; }
+      busy = true;
+      cards.reduce(function (p, c) { return p.then(function (n) { return act(c, "approve").then(function (ok) { return n + (ok ? 1 : 0); }); }); }, Promise.resolve(0)).then(function (n) {
+        busy = false;
+        if (n === cards.length) load(); else document.getElementById("bulkMsg").innerHTML = note(n + "곳 공개 · " + (cards.length - n) + "곳은 아래 확인", true);
+      });
+      return;
+    }
+    var what = b.getAttribute("data-act"), el = b.closest(".cp-store");
+    if (!what) return;
+    if (what === "reject" && el.querySelector(".why").hidden) { el.querySelector(".why").hidden = false; el.querySelector(".why input").focus(); b.textContent = "반려 확정"; return; }
+    busy = true;
+    act(el, what).then(function (ok) { busy = false; if (ok) load(); });
+  });
+  load();
+})();
+</script>
+</body>
+</html>
