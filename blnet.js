@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   // blog.naver.com/<여기> 자리에 오지만 블로그 아이디가 아닌 것들
-  var NOT_ID = /^(PostView|PostList|PostRead|BlogHome|NBlogTop|MyBlog|prologue|section|profile|search|hashtag|tag|SympathyHistoryList|CommentList|guestbook|market|clip|ThisMonthDirectory|BlogTagList)$/i;
+  var NOT_ID = /^(PostView|PostList|PostRead|BlogHome|NBlogTop|MyBlog|prologue|section|profile|search|hashtag|tag|SympathyHistoryList|CommentList|guestbook|market|clip|ThisMonthDirectory|BlogTagList)$/; // 대소문자 구분: 아이디는 소문자라 'myblog' 같은 아이디가 페이지 이름(MyBlog)으로 걸리지 않게
   function pickBlog(text) {
     var t = String(text || "").trim(), m;
     if (!t) return "";
@@ -21,6 +21,9 @@
     if (m) return "https://naver.me/" + m[1];
     // 4) 아이디만
     if (/^@?[A-Za-z0-9_-]{3,30}$/.test(t)) return t.replace(/^@/, "").toLowerCase();
+    // 5) 네이버 메일 주소로 넣은 경우: 앞부분이 아이디
+    m = t.match(/^([A-Za-z0-9_-]{3,30})@naver\.com$/i);
+    if (m) return m[1].toLowerCase();
     return "";
   }
   var MSG = {

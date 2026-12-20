@@ -18,7 +18,7 @@
     s.id = "bsCss";
     s.textContent =
       ".bs-wrap{position:relative}" +
-      ".bs-box{position:absolute;z-index:40;box-sizing:border-box;background:var(--card,#fff);color:var(--text,#0e1a2b);border:1px solid var(--line,#e3e8ee);border-radius:14px;box-shadow:0 14px 34px rgba(8,16,28,.22);padding:6px;max-height:min(372px,62vh);overflow:auto;text-align:left;font-size:14px;line-height:1.35}" +
+      ".bs-box{position:absolute;z-index:40;box-sizing:border-box;background:var(--card,#fff);color:var(--text,#0e1a2b);border:1px solid var(--line,#e3e8ee);border-radius:14px;box-shadow:0 14px 34px rgba(8,16,28,.22);padding:6px;max-height:min(252px,50vh);overflow:auto;text-align:left;font-size:14px;line-height:1.35}" +
       ".bs-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px 4px;font-size:12px;color:var(--sub,#4a5a70);font-weight:600;letter-spacing:.02em}" +
       ".bs-head button{border:0;background:none;color:var(--sub,#4a5a70);font:inherit;font-weight:500;text-decoration:underline;cursor:pointer;padding:2px}" +
       ".bs-it{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:10px;cursor:pointer}" +
@@ -63,9 +63,25 @@
       box.style.top = inp.offsetTop + inp.offsetHeight + 6 + "px";
       box.style.width = w + "px";
     }
+    // 목록이 아래 있는 버튼(보기·시작하기 등)을 덮으면 버튼 대신 목록이 눌려 다른 블로그가 열림
+    // → 목록 높이만큼 아래를 비워서 버튼을 목록 밑으로 밀어 냄
+    var held = null;
+    function reserve(on) {
+      if (held) { held.style.marginBottom = held._bsMb || ""; held = null; }
+      if (!on) return;
+      var bottom = inp.offsetTop + inp.offsetHeight, under = false;
+      // 같은 묶음 안에서 칸 아래 줄에 다른 것(버튼)이 있으면 칸 바로 밑을, 아니면 묶음 밑을 비움
+      Array.prototype.forEach.call(wrap.children, function (el) { if (el !== inp && el !== box && el !== sr && !el.hidden && el.offsetHeight && el.offsetTop >= bottom - 2) under = true; });
+      held = under ? inp : wrap;
+      held._bsMb = held.style.marginBottom;
+      var base = parseFloat(getComputedStyle(held).marginBottom) || 0;
+      var need = under ? box.offsetHeight + 12 : inp.offsetTop + inp.offsetHeight + 6 + box.offsetHeight + 8 - wrap.clientHeight;
+      held.style.marginBottom = base + Math.max(0, need) + "px";
+    }
     function show(on) {
       if (on) place();
       box.hidden = !on;
+      reserve(on);
       inp.setAttribute("aria-expanded", on ? "true" : "false");
       if (!on) { inp.removeAttribute("aria-activedescendant"); act = -1; }
     }
@@ -136,6 +152,8 @@
           if (my !== seq) return;
           if (!j || !j.ok || !Array.isArray(j.items)) throw new Error("no");
           var list = j.items.filter(okId).map(function (x) { return { id: x.id, name: x.name || "", nick: x.nick || "", img: x.img || "", typo: !!(j.typo && x.id === j.typo) }; });
+          var same = v.replace(/^@/, "").toLowerCase(); // 친 글자와 아이디가 똑같은 블로그는 맨 위로
+          list.sort(function (a, b) { return (b.id === same) - (a.id === same); });
           cache.set(v.toLowerCase(), list);
           result(v, list);
         })
@@ -160,8 +178,19 @@
     inp.addEventListener("compositionupdate", function () { setTimeout(onInput, 0); }); // 한글을 치는 중에도 바로바로
     inp.addEventListener("compositionend", function () { setTimeout(onInput, 0); });
     inp.addEventListener("focus", function () { if (!inp.value.trim()) showRecent(); else if (!direct(inp.value)) onInput(); });
-    inp.addEventListener("blur", function () { setTimeout(function () { if (document.activeElement !== inp && !box.contains(document.activeElement)) { show(false); wantPick = false; } }, 160); });
-    window.addEventListener("resize", function () { if (!box.hidden) place(); });
+    // 목록이 접히면 아래 버튼이 제자리로 올라옴 → 버튼을 누르는 도중에 접히면 누른 게 빗나가므로, 누르기가 끝난 뒤에 접음
+    var down = false, downT = 0;
+    function shut() { if (document.activeElement !== inp && !box.contains(document.activeElement)) { show(false); wantPick = false; } }
+    function release() { if (!down) return; down = false; clearTimeout(downT); setTimeout(shut, 0); }
+    document.addEventListener("pointerdown", function (e) {
+      if (box.hidden || e.target === inp || box.contains(e.target)) return;
+      down = true; clearTimeout(downT); downT = setTimeout(release, 1500);
+    }, true);
+    document.addEventListener("click", release);
+    document.addEventListener("pointercancel", release, true);
+    document.addEventListener("pointerup", function () { if (down) { clearTimeout(downT); downT = setTimeout(release, 350); } }, true); // click 이 안 오는 경우(끌기 등)
+    inp.addEventListener("blur", function () { setTimeout(function () { if (!down) shut(); }, 160); });
+    window.addEventListener("resize", function () { if (!box.hidden) { place(); reserve(true); } });
     // 목록을 눌러도 칸이 포커스를 잃지 않게
     box.addEventListener("mousedown", function (e) { e.preventDefault(); });
     box.addEventListener("click", function (e) {

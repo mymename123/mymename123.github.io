@@ -280,9 +280,10 @@
   // 복사한 글(앱 공유 문구 포함)에서 블로그 주소·아이디만 뽑음. naver.me 짧은 주소는 서버가 풀어 줌
   function pickBlog(text) { return BLNet.pickBlog(text); }
   // 블로그 아이디는 영어·숫자·_·- 만 쓰니까, 주소가 아니면 한글·공백 같은 건 다 빼고 아이디만 남김
-  function onlyId(text) {
+  function onlyId(text, typing) {
     const t = String(text || "");
     if (/[./:]/.test(t)) return t.trim(); // 주소를 치는 중이면 건드리지 않음
+    if (typing && /[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(t)) return t; // 블로그 이름을 치는 중 ("맛집 2024")이면 영어·숫자가 섞여 있어도 그대로 둠
     const parts = t.match(/[A-Za-z0-9_-]+/g) || [];
     const id = parts.find((x) => x.length >= 3);
     if (!id && /[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(t)) return t; // 블로그 이름·별명을 치는 중이면 그대로 둠 (칸 아래 목록에서 고름)
@@ -290,10 +291,10 @@
   }
   $("blog").addEventListener("input", (e) => {
     if (e.isComposing) return; // 한글 입력 조합 중에는 기다렸다가
-    const v = onlyId($("blog").value);
+    const v = onlyId($("blog").value, true);
     if (v !== $("blog").value) $("blog").value = v;
   });
-  $("blog").addEventListener("compositionend", () => { $("blog").value = onlyId($("blog").value); });
+  $("blog").addEventListener("compositionend", () => { const v = onlyId($("blog").value, true); if (v !== $("blog").value) $("blog").value = v; });
   const RKEY = "chmoa-recent-blogs";
   function getRecent() { try { return JSON.parse(localStorage.getItem(RKEY) || "[]"); } catch (e) { return []; } }
   function saveRecent(id, title) {

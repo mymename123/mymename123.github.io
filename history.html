@@ -123,10 +123,10 @@
   @media (prefers-color-scheme: dark) { :root { --hero1: #0b1f15; --hero2: #0f3322; --bar2: #2d5a40; } }
   .hero { background: linear-gradient(150deg, var(--hero1), var(--hero2)); color: #f3fbf6; border: 0; position: relative; overflow: hidden; }
   .hero .k { font-size: 12px; letter-spacing: .18em; opacity: .75; font-weight: 700; }
-  .hero h2 { font-size: 24px; margin: 4px 0 2px; color: #fff; text-wrap: balance; }
+  .hero h2 { font-size: 24px; margin: 4px 0 2px; color: #fff; text-wrap: balance; overflow-wrap: anywhere; }
   .hero .who { display: flex; align-items: center; gap: 12px; margin: 6px 0 16px; }
   .hero .pf { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255,255,255,.5); flex: 0 0 auto; background: rgba(255,255,255,.12); }
-  .hero .since { font-size: 13px; opacity: .8; }
+  .hero .since { font-size: 13px; opacity: .8; overflow-wrap: anywhere; }
   .hero .type { display: inline-block; background: rgba(255,255,255,.14); border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 700; margin-top: 6px; }
   .big { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .big > div { background: rgba(255,255,255,.08); border-radius: 12px; padding: 12px 14px; min-width: 0; }
@@ -277,7 +277,7 @@
 <div class="shot" id="shot" hidden role="dialog" aria-modal="true" aria-label="저장할 사진">
   <div class="sbox">
     <img id="shotImg" alt="내 블로그 히스토리 사진">
-    <p class="sh">📱 폰은 사진을 <b>길게 눌러</b> '이미지 저장'을 고르세요.<br>💻 PC는 아래 <b>💾 저장</b>을 누르세요.</p>
+    <p class="sh" id="shotTip">폰: 사진 길게 눌러 저장 · PC: 💾 저장</p>
     <div class="acts"><a class="btn" id="shotDl" href="#" download>💾 저장</a><button id="shotShare" class="alt" type="button" hidden>📤 공유</button><button id="shotX" class="alt" type="button">닫기</button></div>
   </div>
 </div>
@@ -305,9 +305,10 @@
   // 복사한 글(앱 공유 문구 포함)에서 블로그 주소·아이디만 뽑음. naver.me 짧은 주소는 서버가 풀어 줌
   function pickBlog(text) { return BLNet.pickBlog(text); }
   // 블로그 아이디는 영어·숫자·_·- 만 쓰니까, 주소가 아니면 한글·공백 같은 건 다 빼고 아이디만 남김
-  function onlyId(text) {
+  function onlyId(text, typing) {
     const t = String(text || "");
     if (/[./:]/.test(t)) return t.trim(); // 주소를 치는 중이면 건드리지 않음
+    if (typing && /[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(t)) return t; // 블로그 이름을 치는 중 ("제니의 cafe")이면 영어가 섞여 있어도 그대로 둠
     const parts = t.match(/[A-Za-z0-9_-]+/g) || [];
     const id = parts.find((x) => x.length >= 3);
     if (!id && /[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(t)) return t; // 블로그 이름·별명을 치는 중이면 그대로 둠 (칸 아래 목록에서 고름)
@@ -315,10 +316,10 @@
   }
   $("blog").addEventListener("input", (e) => {
     if (e.isComposing) return; // 한글 입력 조합 중에는 기다렸다가
-    const v = onlyId($("blog").value);
+    const v = onlyId($("blog").value, true);
     if (v !== $("blog").value) $("blog").value = v;
   });
-  $("blog").addEventListener("compositionend", () => { $("blog").value = onlyId($("blog").value); });
+  $("blog").addEventListener("compositionend", () => { const v = onlyId($("blog").value, true); if (v !== $("blog").value) $("blog").value = v; });
   const RKEY = "chmoa-recent-blogs";
   function getRecent() { try { return JSON.parse(localStorage.getItem(RKEY) || "[]"); } catch (e) { return []; } }
   function saveRecent(id, title) {
@@ -420,7 +421,7 @@
         posts.forEach((x) => { if (!got.has(x.no)) got.set(x.no, x); });
         if (posts.length < PLACE_SIZE) { ended = true; break; }
       }
-      if (!got.size) { delete PL[id]; throw new Error("장소를 세지 못했어요."); }
+      if (!got.size && (lost || !ended)) { delete PL[id]; throw new Error("장소를 세지 못했어요."); } // 글이 없어서 빈 건 실패가 아님
       return placeSummary([...got.values()], total, !lost && (ended || (total > 0 && got.size >= total)));
     })();
     st.p.catch(() => {});
@@ -503,7 +504,7 @@
     const P = r.places || {};
     let h = `<h2>📍 다녀간 장소</h2>`;
     if (P.scanning) return h + `<p class="cap"><span class="spin"></span>글을 하나씩 열어 지도(장소)를 세는 중이에요… <b id="plProg">${plProg(r.blog.id)}</b></p>`;
-    if (!P.deep && !P.count) return h + `<p class="cap">${P.failed ? "글 속 지도를 읽지 못했어요. 잠시 뒤 다시 해 보세요." : "글에 넣은 지도(장소)가 없어요."}</p>`;
+    if (!P.count && (!P.deep || !(r.stats || {}).total)) return h + `<p class="cap">${P.failed ? "글 속 지도를 읽지 못했어요. 잠시 뒤 다시 해 보세요." : "글에 넣은 지도(장소)가 없어요."}</p>`;
     const facts = [[fmt(P.count) + "곳", "글에 지도로 남긴 장소"]];
     if (P.withMap != null) facts.push([fmt(P.withMap) + "개", "장소를 넣은 글"]);
     if (P.sido) facts.push([fmt(P.sido) + "곳", "다녀간 시·도"]);
@@ -631,7 +632,8 @@
     setTimeout(() => drawGrowth(B.id), 0); // 그림을 다 그린 뒤 내 블로그 기록을 붙임
     const hrs = S.hours || [];
     const topH = peak(hrs), topW = peak(S.weekdays);
-    const year = S.year || {}, EY = E.year || null;
+    const year = Object.assign({}, S.year), EY = E.year || null;
+    if (!year.year) year.year = kd(Date.now()).getUTCFullYear(); // 서버가 연도를 안 주면 올해
     const yPosts = year.posts != null ? year.posts : EY && EY.complete ? EY.posts : null;
     const yBest = (r.best || []).filter((x) => x.date && kd(x.date).getUTCFullYear() === year.year)[0];
     let yrHtml = "", lastY = null;
@@ -775,8 +777,8 @@
     const H = window.__H; if (!H) return;
     const st = PL[H.r.blog.id];
     if (st && (H.r.places || {}).scanning) {
-      $("saveMsg").innerHTML = "<span class='spin'></span>장소를 다 센 뒤에 사진을 만들게요…";
-      try { await st.p; } catch (e) {}
+      $("saveMsg").innerHTML = "<span class='spin'></span>장소 세는 중 · 잠시만요";
+      try { await Promise.race([st.p, new Promise((ok) => setTimeout(ok, 8000))]); } catch (e) {} // 오래 걸리면 장소 없이 만듦
       await new Promise((ok) => setTimeout(ok, 30));
       $("saveMsg").textContent = "";
       if (window.__H !== H) return;
@@ -854,19 +856,39 @@
       $("shotShare").hidden = !(navigator.canShare && navigator.canShare({ files: [H.file] }));
     }, "image/png");
     H.back = document.activeElement;
+    $("shotTip").textContent = TIP0;
     $("shot").hidden = false; $("shotX").focus();
+    // 폰 뒤로 가기를 누르면 페이지가 아니라 이 창만 닫히게 (결과는 저장이 안 돼서 나가면 사라짐)
+    if (!shotHist) { try { history.pushState({ shot: 1 }, ""); shotHist = true; } catch (e) {} }
   }
-  function closeShot() { $("shot").hidden = true; if (window.__H && window.__H.back && window.__H.back.focus) window.__H.back.focus(); }
-  $("shotX").addEventListener("click", closeShot);
+  const TIP0 = $("shotTip").textContent;
+  let shotHist = false;
+  function closeShot(fromBack) {
+    if ($("shot").hidden) return;
+    $("shot").hidden = true;
+    if (window.__H && window.__H.back && window.__H.back.focus) window.__H.back.focus();
+    const had = shotHist; shotHist = false;
+    if (had && fromBack !== true) { try { history.back(); } catch (e) {} }
+  }
+  addEventListener("popstate", () => { if (!$("shot").hidden) closeShot(true); else shotHist = false; });
+  $("shotX").addEventListener("click", () => closeShot());
   $("shot").addEventListener("click", (e) => { if (e.target === $("shot")) closeShot(); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("shot").hidden) closeShot(); });
+  document.addEventListener("keydown", (e) => {
+    if ($("shot").hidden) return;
+    if (e.key === "Escape") { closeShot(); return; }
+    if (e.key !== "Tab") return; // 창이 떠 있는 동안 Tab 은 창 안에서만 돎
+    const f = [...$("shot").querySelectorAll("a[href], button")].filter((x) => !x.hidden && x.offsetParent);
+    if (!f.length) return;
+    const i = f.indexOf(document.activeElement), n = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i < 0 || i === f.length - 1 ? 0 : i + 1);
+    e.preventDefault(); f[n].focus();
+  });
   const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   if (IOS) $("shotDl").hidden = true; // 아이폰은 내려받기가 잘 안 돼서 사진 길게 누르기·공유로
-  $("shotDl").addEventListener("click", () => { setTimeout(() => { $("saveMsg").textContent = "저장이 안 보이면 사진을 길게 눌러 저장해 주세요"; }, 300); });
+  $("shotDl").addEventListener("click", () => { setTimeout(() => { $("shotTip").textContent = "저장이 안 되면 사진을 길게 눌러 주세요"; }, 300); });
   $("shotShare").addEventListener("click", async () => {
     const f = window.__H && window.__H.file; if (!f) return;
     try { await navigator.share({ files: [f], title: "내 블로그 히스토리" }); }
-    catch (e) { if (!e || e.name !== "AbortError") $("saveMsg").textContent = "공유가 안 돼요 · 사진을 길게 눌러 저장해 주세요"; }
+    catch (e) { if (!e || e.name !== "AbortError") $("shotTip").textContent = "공유가 안 돼요 · 사진을 길게 눌러 저장해 주세요"; }
   });
 
   async function fetchHist(v) {
@@ -880,8 +902,8 @@
   }
   // 아이디 칸 공통: 한글·공백은 빼고, 글 주소·앱 공유 문구를 붙여 넣으면 아이디만 남김
   function bindIdInput(inp, onEnter) {
-    inp.addEventListener("input", (e) => { if (e.isComposing) return; const v = onlyId(inp.value); if (v !== inp.value) inp.value = v; });
-    inp.addEventListener("compositionend", () => { inp.value = onlyId(inp.value); });
+    inp.addEventListener("input", (e) => { if (e.isComposing) return; const v = onlyId(inp.value, true); if (v !== inp.value) inp.value = v; });
+    inp.addEventListener("compositionend", () => { const v = onlyId(inp.value, true); if (v !== inp.value) inp.value = v; });
     inp.addEventListener("paste", (e) => { const t = (e.clipboardData || window.clipboardData).getData("text"); const id = pickBlog(t) || pickBlog(onlyId(t)); e.preventDefault(); inp.value = id || onlyId(t); inp.dispatchEvent(new Event("input")); });
     if (window.BlogSuggest) BlogSuggest.attach(inp, { onPick: onEnter }); // 아이디·블로그 이름을 치면 칸 아래에 블로그 목록
     inp.addEventListener("keydown", (e) => { if (e.key === "Enter") onEnter(); });
@@ -959,30 +981,32 @@
     if (v === H.r.blog.id) { $("vsMsg").innerHTML = "<span class='err'>내 블로그와 같은 블로그예요. 친구 블로그를 넣어 주세요.</span>"; return; }
     $("vsGo").disabled = true;
     $("vsMsg").innerHTML = "<span class='spin'></span>친구 블로그를 읽는 중이에요… (5~15초)";
-    try { const rb = await fetchHist(v); if (window.__H === H) await finishVs(rb); }
+    try { const rb = await fetchHist(v); if (window.__H === H) finishVs(rb).catch((e) => { if ($("vsMsg")) $("vsMsg").innerHTML = "<span class='err'>비교에 실패했어요. 다시 눌러 주세요.</span>"; }); } // 장소 세기는 기다리지 않음
     catch (e) { $("vsMsg").innerHTML = "<span class='err'>" + esc(e.message || "비교에 실패했어요.") + "</span>"; }
     finally { $("vsGo").disabled = false; }
   }
+  let vsSeq = 0; // 대결을 다시 하면 앞 대결의 장소 세기 안내는 무시
   async function finishVs(rb) {
     if (!window.__H) return; // 그 사이 다른 블로그를 열었으면 그만
     const ra = window.__H.r;
     if (rb.blog.id === ra.blog.id) { $("vsMsg").innerHTML = "<span class='err'>내 블로그와 같은 블로그예요. 친구 블로그를 넣어 주세요.</span>"; return; }
     $("vsBlog").value = rb.blog.id;
     history.replaceState(null, "", "?blog=" + encodeURIComponent(ra.blog.id) + "&vs=" + encodeURIComponent(rb.blog.id));
-    // 발도장·다녀간 장소가 공평하게: 두 블로그 모두 글 속 지도를 센 뒤 비교 (서버에 하나씩 부르니 차례로 셈)
+    // 결과는 바로 보여 주고, 글 속 지도(발도장·다녀간 장소)는 뒤에서 두 블로그 다 센 뒤 그 줄만 더해 다시 그림
     plFriend = rb.blog.id;
     rb.places = Object.assign({}, rb.places, { scanning: true });
-    const prog = () => { $("vsMsg").innerHTML = "<span class='spin'></span>두 블로그의 글 속 장소를 세는 중이에요… (나 " + plProg(ra.blog.id) + " · 친구 " + plProg(rb.blog.id) + ")"; };
-    const job = scanPlaces(rb);
+    const my = ++vsSeq, job = scanPlaces(rb);
+    showVs(rb);
+    $("vsRes").scrollIntoView({ behavior: "smooth", block: "start" });
+    const prog = () => { if (my === vsSeq && $("vsMsg")) $("vsMsg").innerHTML = "<span class='spin'></span>📍 장소 세는 중 · 나 " + plProg(ra.blog.id) + " · 친구 " + plProg(rb.blog.id); };
     prog();
     document.addEventListener("plstep", prog);
     try { applyPlaces(rb, await job); } catch (e) { rb.places = Object.assign({}, rb.places, { scanning: false, failed: true }); }
     try { await (PL[ra.blog.id] || {}).p; } catch (e) {}
     document.removeEventListener("plstep", prog);
-    if (!window.__H || window.__H.r !== ra) return;
+    if (my !== vsSeq || !window.__H || window.__H.r !== ra || !$("vsRes")) return;
     showVs(rb);
     $("vsMsg").textContent = "";
-    $("vsRes").scrollIntoView({ behavior: "smooth", block: "start" });
   }
   function showVs(rb) {
     const ra = window.__H.r, na = nm(ra), nb = nm(rb);
