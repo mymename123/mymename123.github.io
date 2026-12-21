@@ -8,7 +8,9 @@
     center: [37.5407, 127.0721], // 지도 처음 위치 (서울 광진구 건대입구 근처, 임시)
     zoom: 15,
     clusterBelow: 16,            // 이 확대 단계보다 멀리서 볼 때는 겹치는 핀을 묶음
-    cell: 72                     // 묶는 칸 크기(px)
+    cell: 72,                    // 묶는 칸 크기(px)
+    cellNear: 44,                // 가까이서 볼 때: 같은 건물처럼 거의 겹치는 핀만 묶음
+    listZoom: 18                 // 이 확대 단계부터는 묶음을 누르면 확대 대신 그 자리 가게 목록을 보여 줌
   };
   var LK = "camp-live-preview";
   function get(k) { try { return root.localStorage ? root.localStorage.getItem(k) || "" : ""; } catch (e) { return ""; } }
@@ -73,10 +75,10 @@
   function plan(pins, opt) {
     var list = opt.onlyNow ? pins.filter(function (p) { return p.now || p.id === opt.selected; }) : pins; // 고른 가게는 마감이어도 보임
     var seen = inView(list, opt.bounds, 0.2);
-    var groups = opt.zoom < CAMP.clusterBelow ? cluster(seen, opt.project, CAMP.cell, opt.selected) : seen.map(function (p) { return { pins: [p], lat: p.lat, lng: p.lng }; });
+    var groups = cluster(seen, opt.project, opt.zoom < CAMP.clusterBelow ? CAMP.cell : CAMP.cellNear, opt.selected);
     return groups.map(function (g) {
       if (g.pins.length === 1) { var p = g.pins[0]; return { key: "p:" + p.id, kind: "pin", id: p.id, lat: p.lat, lng: p.lng, label: pinLabel(p.price), name: p.name || "", price: p.price, now: p.now, sel: p.id === opt.selected }; }
-      return { key: "g:" + g.pins.map(function (p) { return p.id; }).sort().join(","), kind: "group", lat: g.lat, lng: g.lng, n: g.pins.length, now: g.pins.some(function (p) { return p.now; }) };
+      return { key: "g:" + g.pins.map(function (p) { return p.id; }).sort().join(","), kind: "group", lat: g.lat, lng: g.lng, n: g.pins.length, ids: g.pins.map(function (p) { return p.id; }), now: g.pins.some(function (p) { return p.now; }) };
     });
   }
 

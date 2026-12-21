@@ -104,13 +104,23 @@
 
   // 목록 (아무것도 고르지 않았을 때)
   var listSig = "";
+  function row(p) {
+    return '<button type="button" class="cp-li" data-id="' + esc(p.id) + '"><span class="n">' + esc(p.name || "가게") + '</span><span class="c">' + esc(p.cat) + '</span><b>' + esc(C.pinLabel(p.price)) + '원</b><span class="cp-badge' + (p.now ? "" : " off") + '">' + (p.now ? "지금 가능" : "오늘 마감") + "</span></button>";
+  }
+  // 같은 자리(같은 건물)에 겹친 가게들: 묶음을 누르면 목록으로 보여 줌
+  function paintGroup(ids) {
+    var list = S.pins.filter(function (p) { return ids.indexOf(p.id) >= 0; }).sort(function (a, b) { return (b.now - a.now) || (b.price - a.price); });
+    S.view = "group"; S.sel = ""; S.seq++;
+    setUrl("");
+    $("body").setAttribute("data-v", "group");
+    setBody('<div class="cp-head2"><h2 class="cp-title">이 자리 ' + list.length + '곳</h2><button type="button" class="cp-x" id="stClose" aria-label="닫기">' + X + '</button></div><div class="cp-list">' + list.map(row).join("") + "</div>", false);
+    redraw();
+  }
   function paintList(seen) {
     var s = seen.map(function (p) { return p.id + (p.now ? 1 : 0); }).join(",") + "|" + S.onlyNow;
     if (s === listSig && $("body").getAttribute("data-v") === "list") return; // 같은 내용이면 다시 그리지 않음
     listSig = s;
-    var rows = seen.slice(0, 40).map(function (p) {
-      return '<button type="button" class="cp-li" data-id="' + esc(p.id) + '"><span class="n">' + esc(p.name || "가게") + '</span><span class="c">' + esc(p.cat) + '</span><b>' + esc(C.pinLabel(p.price)) + '원</b><span class="cp-badge' + (p.now ? "" : " off") + '">' + (p.now ? "지금 가능" : "오늘 마감") + "</span></button>";
-    }).join("");
+    var rows = seen.slice(0, 40).map(row).join("");
     var empty = S.pins.length ? (S.onlyNow ? "지금 갈 수 있는 곳이 없어요" : "이 근처엔 아직 없어요") : (S.at ? "아직 등록된 가게가 없어요" : "불러오는 중");
     $("body").setAttribute("data-v", "list");
     setBody((rows ? '<div class="cp-list">' + rows + "</div>" : '<div class="cp-empty">' + empty + "</div>") +
@@ -339,7 +349,11 @@
 
   // ---- 시작 ----
   var first = (/[?&]s=([A-Za-z0-9_-]{1,40})/.exec(location.search) || [])[1] || "";
-  if (!M.init("map", CAMP.center, CAMP.zoom, redraw, function (it) { if (it.kind === "group") M.zoomTo(it.lat, it.lng); else select(it.id, false); })) {
+  if (!M.init("map", CAMP.center, CAMP.zoom, redraw, function (it) {
+    if (it.kind !== "group") select(it.id, false);
+    else if (M.view().zoom >= CAMP.listZoom) paintGroup(it.ids);
+    else M.zoomTo(it.lat, it.lng);
+  })) {
     $("map").innerHTML = '<div class="cp-empty">지도를 불러오지 못했어요</div>';
   }
   loadPins(false).then(function () {
