@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- 공개 전: 검색에 안 나오게 둠. 공개하는 날 이 줄을 지우고 sitemap.xml 에 넣음 -->
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0e1a2b">
+<title>협찬지도 | 오늘 갈 수 있는 협찬</title>
+<meta name="description" content="지도에서 오늘 바로 갈 수 있는 협찬을 찾아 방문 시간을 잡아요.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="lib/leaflet/leaflet.css">
+<link rel="stylesheet" href="camp.css">
+</head>
+<body class="cp-page cp-fix">
+<header class="sh"><div class="sh-in">
+  <a class="cp-logo" href="camp.html"><svg width="22" height="26" viewBox="0 0 22 26" aria-hidden="true"><path d="M11 1.5a9 9 0 0 0-9 9c0 6.3 9 14 9 14s9-7.7 9-14a9 9 0 0 0-9-9z" fill="#2bd48a"/><circle cx="11" cy="10.5" r="3.5" fill="#0e1a2b"/></svg><span data-camp-name>협찬지도</span></a>
+  <nav class="cp-nav" aria-label="주요 메뉴"><a href="#map" id="navMap" class="on">지도</a><a href="#mine" id="navMine">내 방문</a><a href="camp-owner.html">사장님 입점</a></nav>
+</div></header>
+<div class="cp-preview" id="pv" role="note">미리보기 · 예시 가게</div>
+<main class="cp-app" id="app">
+  <section class="cp-side" id="side" aria-label="협찬 목록">
+    <div class="cp-bar" id="bar">
+      <button class="cp-chip" id="fNow" type="button" aria-pressed="true">지금 방문 가능</button>
+      <button class="cp-chip" id="fAll" type="button" aria-pressed="false">전체</button>
+      <span class="cp-count" id="count" aria-live="polite"></span>
+    </div>
+    <div class="cp-body" id="body"></div>
+  </section>
+  <div class="cp-map">
+    <div id="map" role="application" aria-label="협찬 지도"></div>
+    <button class="cp-locate" id="locate" type="button" aria-label="내 위치로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+    <div class="cp-toast" id="toast" role="status" hidden></div>
+  </div>
+</main>
+<script src="auth.js"></script>
+<script src="lib/leaflet/leaflet.js"></script>
+<script src="camp-core.js"></script>
+<script src="camp.js"></script>
+</body>
+</html>
