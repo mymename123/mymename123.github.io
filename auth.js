@@ -30,13 +30,33 @@
       if (t) h.set("Authorization", "Bearer " + t);
       if (opt.body && !h.has("Content-Type")) h.set("Content-Type", "application/json");
       opt.headers = h;
-      return fetch(API + path, opt);
+      // opt.timeout(ms)을 주면 그 시간 안에 답이 없을 때 끊음 (안 끊으면 "잠시만요…"가 끝없이 돎)
+      var ms = +opt.timeout || 0, timer = 0;
+      if (ms && !opt.signal && typeof AbortController !== "undefined") { var ctl = new AbortController(); opt.signal = ctl.signal; timer = setTimeout(function () { ctl.abort(); }, ms); }
+      delete opt.timeout;
+      var p = fetch(API + path, opt);
+      if (!timer) return p;
+      // 본문(json)을 다 읽을 때까지가 한 번의 요청이라, 머리말만 오고 멈춘 경우도 같이 끊김
+      return p.then(function (r) { var done = function () { clearTimeout(timer); }; ["json", "text"].forEach(function (k) { var f = r[k].bind(r); r[k] = function () { return f().then(function (v) { done(); return v; }, function (e) { done(); throw e; }); }; }); return r; }, function (e) { clearTimeout(timer); throw e; });
+    },
+    // 회원 화면 공통 호출: 늦음·끊김·서버 오류도 항상 {ok, error(한국어)} 꼴로 돌려줌
+    call: function (path, body) {
+      var srv = "잠시 문제가 생겼어요. 잠시 뒤 다시 해 주세요.";
+      return A.fetch(path, body ? { method: "POST", body: JSON.stringify(body), timeout: 120000 } : { timeout: 45000 })
+        .then(function (r) { return r.text(); })
+        .then(function (t) {
+          var j = null; try { j = JSON.parse(t); } catch (e) {}
+          if (!j || typeof j !== "object") return { ok: false, error: srv }; // 서버가 500 화면 같은 걸 보냄 (인터넷 탓이 아님)
+          if (!j.ok && j.error && !/[가-힣]/.test(j.error)) j.error = srv;
+          return j;
+        })
+        .catch(function (e) { var slow = !!e && e.name === "AbortError"; return { ok: false, slow: slow, error: slow ? "서버 응답이 너무 늦어요. 잠시 뒤 다시 해 주세요." : "인터넷 연결을 확인하고 다시 해 주세요." }; });
     },
     me: function (fresh) {
       if (!get(TK)) return Promise.resolve({ ok: true, login: false });
       if (!meP || fresh) {
         meP = A.fetch("/auth/me").then(function (r) { return r.json(); }).then(function (j) {
-          if (j && j.ok && !j.login) A.clear(); // 기간이 지났거나 다른 곳에서 로그아웃함
+          if (j && (j.status === "need_login" || (j.ok && !j.login))) A.clear(); // 기간이 지났거나 다른 곳에서 로그아웃함
           else if (j && j.login && j.user) { put(NK, j.user.nick); put(PK, j.user.plan === "pro" ? "pro" : ""); put(BK, j.user.tokens > 0 ? String(j.user.tokens) : ""); }
           return j;
         }).catch(function () { meP = null; return { ok: false, login: false, offline: true }; });
@@ -72,6 +92,7 @@
   var btn = null;
   function here() { return location.pathname + location.search; }
   function paint() {
+    menuLink();
     if (!btn) return;
     var nick = get(TK) ? (get(NK) || "내 정보") : "";
     if (nick) {
@@ -89,7 +110,23 @@
       btn.textContent = "로그인";
     }
   }
+  // 로그인한 회원에게만 ☰ 메뉴 맨 위에 '내 블로그' (회원 화면으로 가는 길이 머리말 이름 단추뿐이었음)
+  function menuLink() {
+    var nav = document.getElementById("mnav");
+    if (!nav) return;
+    var a = nav.querySelector("a[data-me]");
+    if (!get(TK)) { if (a) a.remove(); return; }
+    if (a) return;
+    a = document.createElement("a");
+    a.href = "me.html"; a.textContent = "내 블로그"; a.setAttribute("data-me", "1");
+    if (/\/me\.html$/.test(location.pathname)) a.className = "on";
+    nav.insertBefore(a, nav.firstChild);
+  }
+  // 로그아웃한 뒤 뒤로 가기로 돌아오면 브라우저가 예전 화면(회원 정보)을 그대로 보여 줌 → 로그인 상태가 달라졌으면 새로 읽음
+  var had = !!get(TK);
+  window.addEventListener("pageshow", function (e) { if (e.persisted && had !== !!get(TK)) location.reload(); });
   function mount() {
+    menuLink(); // 로그인 화면에는 머리말 단추가 없어도 메뉴 링크는 있어야 함
     if (!A.on() || btn) return;
     var row = document.querySelector("header.sh .sh-in");
     if (!row || /\/login\.html$/.test(location.pathname)) return;

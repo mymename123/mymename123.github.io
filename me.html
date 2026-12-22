@@ -47,7 +47,7 @@
   .mb-list li:last-child { border-bottom: 0; }
   .mb-list a { color: var(--green); font-weight: 600; }
   .mb-foot { display: flex; justify-content: flex-end; }
-  .mb-quiet { background: none; border: 0; padding: 6px 4px; font: inherit; font-size: 13px; color: var(--sub); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .mb-quiet { background: none; border: 0; padding: 11px 6px; min-height: 40px; font: inherit; font-size: 13px; color: var(--sub); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .mb-quiet:hover { color: var(--text); }
   .mb-quiet:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; border-radius: 4px; }
   .mb-wait { display: flex; align-items: center; gap: 10px; color: var(--sub); }
@@ -103,14 +103,13 @@
     function msg(el, text, err) { el.innerHTML = text ? '<p class="cm-msg' + (err ? " err" : "") + '" role="' + (err ? "alert" : "status") + '">' + esc(text) + "</p>" : ""; }
     function busy(btn, on, label) { if (!btn) return; btn.disabled = on; if (on) { btn.dataset.l = btn.dataset.l || btn.textContent; btn.innerHTML = '<span class="cm-spin" aria-hidden="true"></span> ' + esc(label || ""); } else if (btn.dataset.l) btn.textContent = btn.dataset.l; }
     function api(path, body) {
-      return A.fetch(path, body ? { method: "POST", body: JSON.stringify(body) } : {}).then(function (r) { return r.json(); })
-        .catch(function () { return { ok: false, error: "인터넷 연결을 확인하고 다시 해 주세요." }; });
+      return A.call(path, body);
     }
     function gate(title, text, btn) { main.innerHTML = HEAD + '<div class="cm-card mb-card"><h2 class="cm-h3">' + esc(title) + '</h2><p class="cm-cap">' + text + "</p>" + (btn || "") + "</div>"; }
 
     function load() {
       if (!A.on()) { gate("곧 열려요", "회원 기능은 준비 중이에요. 지금은 로그인 없이 모든 기능을 쓸 수 있어요.", '<div><a class="cm-btn" href="index.html">첫 화면으로</a></div>'); return; }
-      if (!A.token()) { gate("로그인이 필요해요", "내 블로그를 등록하면 날짜별 숫자를 기록하고, 무료 첫 진단 결과를 저장해 둘 수 있어요.", '<div><a class="cm-btn pri" href="login.html?r=' + encodeURIComponent("/me.html") + '">로그인하기</a></div>'); return; }
+      if (!A.token()) { gate("로그인이 필요해요", "내 블로그를 등록하면 날짜별 숫자를 기록하고, 무료 첫 진단 결과를 저장해 둘 수 있어요.", '<div><a class="cm-btn pri" href="login.html?r=' + encodeURIComponent(location.pathname + location.search) + '">로그인하기</a></div>'); return; }
       api("/me/blog" + (PICK ? "?blog=" + encodeURIComponent(PICK) : "")).then(function (j) {
         if (j && j.status === "need_login") { A.clear(); load(); return; }
         if (!j || !j.ok) { gate("불러오지 못했어요", esc((j && j.error) || "잠시 뒤 다시 해 주세요."), '<div><button class="cm-btn" type="button" onclick="location.reload()">다시 불러오기</button></div>'); return; }
@@ -178,7 +177,7 @@
             if (v && v.ok) { ADDING = false; PICK = id; load(); return; }
             return api("/me/blog", { act: "claim", blog: id }).then(function (j) {
               busy($("claim"), false);
-              if (!j.ok) { msg(rm, j.error, true); return; }
+              if (!j.ok) { msg(rm, j.error || "잠시 뒤 다시 해 주세요.", true); return; }
               D.claim = { blog: j.blog, code: j.code, exp: j.exp }; draw();
             });
           });
@@ -199,7 +198,7 @@
         api("/me/blog", { act: "verify", blog: D.claim.blog }).then(function (j) {
           busy(b, false);
           if (j.ok) { ADDING = false; PICK = D.claim.blog; load(); return; }
-          msg(rm, j.error, true);
+          msg(rm, j.error || "잠시 뒤 다시 해 주세요.", true);
         });
       });
     }
@@ -252,7 +251,7 @@
         var b = this; busy(b, true, "네이버에서 읽는 중");
         api("/me/blog", { act: "refresh", blog: D.blog.id }).then(function (j) {
           if (j.ok) { D = j; draw(); msg($("bmsg"), "숫자를 새로 읽었어요."); return; }
-          busy(b, false); msg($("bmsg"), j.error, true);
+          busy(b, false); msg($("bmsg"), j.error || "잠시 뒤 다시 해 주세요.", true);
         });
       });
       $("release").addEventListener("click", function () {
@@ -275,13 +274,18 @@
         });
       });
     }
+    var RKS = {};
     function run(k, btn, again) {
       if (BUSY) return; BUSY = true;
       main.querySelectorAll("[data-k], [id^=go-], [id^=no-]").forEach(function (x) { x.disabled = true; });
       busy(btn, true, "최근 글을 읽는 중… (10~20초)");
       // 다시 진단할 때 토큰을 쓸 차례면 위에서 이미 물어봤으니 확인 표시를 같이 보냄
-      api("/me/diagnose", { kind: k, rk: rk(), blog: D.blog.id, confirm: again ? "tokens" : undefined }).then(function (j) {
+      // 답이 늦어 끊긴 뒤 같은 진단을 다시 누르면 같은 번호로 보냄 (서버가 두 번 세지 않게)
+      var key = k + "|" + D.blog.id;
+      RKS[key] = RKS[key] || rk();
+      api("/me/diagnose", { kind: k, rk: RKS[key], blog: D.blog.id, confirm: again ? "tokens" : undefined }).then(function (j) {
         BUSY = false;
+        if (!j.slow) delete RKS[key];
         if (j.ok && j.id) { location.href = "analyze.html?saved=" + encodeURIComponent(j.id); return; }
         load();
         setTimeout(function () { var m = $("dmsg"); if (m) msg(m, j.error || "진단에 실패했어요. 잠시 뒤 다시 해 주세요.", true); }, 400);

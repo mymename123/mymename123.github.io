@@ -38,7 +38,7 @@
   .lg-acts { display: flex; flex-wrap: wrap; gap: 8px; }
   .lg-after { max-width: 488px; margin: 14px auto 0; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
   .lg-after:empty { display: none; }
-  .lg-quiet { background: none; border: 0; padding: 6px 4px; font: inherit; font-size: 13px; color: var(--sub); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .lg-quiet { background: none; border: 0; padding: 11px 6px; min-height: 40px; font: inherit; font-size: 13px; color: var(--sub); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .lg-quiet:hover { color: var(--text); }
   .lg-quiet:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; border-radius: 4px; }
   #byeBox { align-self: stretch; }
@@ -54,7 +54,7 @@
   .lg-prov li:last-child { border-bottom: 0; }
   .lg-prov .on { color: var(--green); font-weight: 600; font-size: 13px; }
   .lg-prov .st { display: flex; align-items: center; gap: 10px; }
-  .lg-mini { font: inherit; font-size: 13px; font-weight: 600; min-height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; }
+  .lg-mini { font: inherit; font-size: 13px; font-weight: 600; min-height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; }
   .lg-mini:hover { border-color: var(--green); color: var(--green); }
   .lg-mini:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
   .lg-mini:disabled { opacity: .6; cursor: default; }
@@ -221,7 +221,7 @@
       else {
         wait("로그인 방법을 연결하는 중이에요…");
         A.fetch("/auth/link", { method: "POST", body: JSON.stringify({ code: lk, v: A.verifier() }) }).then(function (r) { A.verifierDone(); return r.json(); })
-          .then(function (j) { showMe(j && j.ok ? (PN[j.p] || "") + " 로그인을 연결했어요. 이제 어느 것으로 로그인해도 같은 회원이에요." : (j && j.error) || ERR.server, !(j && j.ok)); })
+          .then(function (j) { showMe(j && j.ok ? (PN[j.p] || "") + " 로그인을 연결했어요. 이제 어느 것으로 로그인해도 같은 회원이에요." : (j && j.error && /[가-힣]/.test(j.error) ? j.error : ERR.server), !(j && j.ok)); })
           .catch(function () { showMe("인터넷 연결을 확인하고 다시 해 주세요.", true); });
       }
     } else if (err && A.token()) { // 로그인돼 있는 채로 추가하다가 취소·실패
@@ -231,7 +231,7 @@
       fetch(A.api + "/auth/exchange", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: code, v: A.verifier() }) })
         .then(function (r) { A.verifierDone(); return r.json(); })
         .then(function (j) {
-          if (!j || !j.ok) { choose(j && j.error || ERR.server); return; }
+          if (!j || !j.ok) { var er = (j && j.error) || ""; choose(ERR[er] || (/[가-힣]/.test(er) ? er : ERR.server)); return; }
           A.save(j.token, j.user);
           var back = A.safeRet(j.ret);
           if (back !== "/" && back !== "/login.html") { location.replace(back.slice(1) || "index.html"); return; }

@@ -83,6 +83,17 @@
   .ev.due { background: #fdecec; color: #b42318; }
   .ev.visit { background: #e8f0fe; color: #1d4ed8; }
   .ev.ann { background: #f3f0ff; color: #6d28d9; }
+  .ev { color: #14532d; } /* 바탕이 늘 밝은 색이라 글자는 어두운 색으로 고정 (어두운 화면에서 흰 글자가 되면 안 보임) */
+  .ev i { font-style: normal; } .ev b { font-weight: inherit; }
+  .cal .d.has { cursor: pointer; }
+  .cal .d.has:focus-visible { outline: 3px solid var(--green); outline-offset: 1px; }
+  .cal .d.pick { border-color: var(--text); box-shadow: 0 0 0 1px var(--text) inset; }
+  .day { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .day > b { font-size: 14px; }
+  .day button.ev { border: 0; font: inherit; font-size: 14px; text-align: left; padding: 10px 12px; min-height: 42px; border-radius: 8px; white-space: normal; margin: 0; }
+  .privacy.warn { color: #b42318; font-weight: 600; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .privacy.warn { color: #ffb4ab; } }
+  :root[data-theme="dark"] .privacy.warn { color: #ffb4ab; }
   .empty { color: var(--sub); text-align: center; padding: 30px 0; }
   .card .pick { width: 18px; height: 18px; margin: 0; flex: 0 0 auto; accent-color: var(--green); }
   .card.sel { box-shadow: 0 0 0 2px var(--green) inset; }
@@ -122,8 +133,11 @@
     .row { grid-template-columns: 1fr 1fr; }
     #addBox .row { grid-template-columns: 1fr !important; }
     .cal .d { min-height: 54px; padding: 2px; }
-    .ev { font-size: 10px; padding: 0 2px; }
-    .bar button { padding: 5px 9px; font-size: 13px; }
+    .cal .ev { font-size: 13px; padding: 0; text-align: center; background: none !important; display: inline-block; margin: 1px 0 0; }
+    .cal .ev b { display: none; } /* 폰은 칸이 좁아 그림만, 이름은 날짜를 눌러 아래에서 */
+    .cal-head button { min-height: 40px; min-width: 40px; }
+    .bar button { padding: 5px 9px; font-size: 13px; min-height: 38px; } /* 폰에서 손가락으로 누르기 쉽게 */
+    .acts button, .selbar button { min-height: 36px; }
   }
   /* ☰ 메뉴 (오른쪽 위) */
   .menu { position: relative; }
@@ -164,7 +178,7 @@
     <button id="icsBtn" title="구글·삼성·아이폰 캘린더에 넣는 파일">📆 캘린더로</button>
     <button id="exportBtn">💾 백업 내보내기</button>
     <button id="importBtn">📂 백업 불러오기</button>
-    <input type="file" id="importFile" accept=".json" style="display:none">
+    <input type="file" id="importFile" accept=".json,application/json" style="display:none">
   </div>
   <div class="panel" id="addBox" style="margin-bottom:12px">
     <div class="row" style="grid-template-columns:2fr 1fr 1fr">
@@ -187,7 +201,8 @@
     <div class="panel">
       <div class="cal-head"><button id="prevM">◀</button><b id="calTitle"></b><button id="nextM">▶</button><button id="todayM">오늘</button></div>
       <div class="cal" id="cal"></div>
-      <p class="hint">📢 발표 · 📍 방문 · ⏰ 리뷰 마감 · 누르면 목록으로</p>
+      <div class="day" id="dayBox" hidden></div>
+      <p class="hint">📢 발표 · 📍 방문 · ⏰ 리뷰 마감 · 날짜를 누르면 그날 일정</p>
     </div>
   </div>
 </div>
@@ -247,19 +262,76 @@ function ddText(it) {
 }
 
 const KEY = "chmoa-schedule-v1";
+// 저장된 값이나 백업 파일이 깨져 있어도 화면이 멈추지 않게: 쓸 수 있는 일정만 남기고 모양을 맞춤
+const isDay = (v) => { if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false; const d = new Date(v + "T00:00:00"); return !isNaN(d) && iso(d) === v; }; // 2026-99-99 같은 없는 날짜는 버림
+function clean(list) {
+  if (!Array.isArray(list)) return [];
+  const seen = new Set();
+  return list.filter((x) => x && typeof x === "object" && (typeof x.id === "string" || typeof x.id === "number") && !seen.has(String(x.id)) && seen.add(String(x.id))).map((x) => {
+    x.id = String(x.id);
+    if (!STATUSES.includes(x.status)) x.status = "신청";
+    ["announce", "visit", "reviewEnd"].forEach((k) => { if (!isDay(x[k])) x[k] = ""; });
+    ["title", "site", "url", "memo"].forEach((k) => { x[k] = typeof x[k] === "string" || typeof x[k] === "number" ? String(x[k]) : ""; });
+    return x;
+  });
+}
 function load() {
-  try { items = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { items = []; }
-  if (!Array.isArray(items)) items = [];
+  try { items = clean(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch (e) { items = []; }
   render();
 }
-let warned = false;
-function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(items)); }
-  catch (e) { if (!warned) { warned = true; alert("이 브라우저에서는 저장이 안 돼요(시크릿 모드 등). 백업 내보내기로 따로 보관해 주세요."); } }
-  render();
+const PRIV0 = document.querySelector(".privacy").textContent;
+function persist() {
+  let ok = true;
+  try { localStorage.setItem(KEY, JSON.stringify(items)); } catch (e) { ok = false; }
+  const p = document.querySelector(".privacy");
+  p.textContent = ok ? PRIV0 : "⚠️ 이 브라우저는 저장이 안 돼요 · 닫으면 사라져요 · 백업 내보내기로 보관";
+  p.classList.toggle("warn", !ok);
+  return ok;
+}
+function save() { persist(); render(); }
+// 칸을 고치는 중에는 목록을 통째로 다시 그리지 않음 (다음 칸을 누른 게 날아가서 두 번 눌러야 했음)
+// → 저장하고 그 카드의 남은 날·달력·개수만 바꾸고, 칸에서 손을 떼면 순서까지 다시 그림
+let pendingRender = false, ptrDown = false, ptrT = 0;
+const editing = () => { const a = document.activeElement; return !!(a && $("list").contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && a.type !== "checkbox"); };
+function softSave(card, it) {
+  persist();
+  setTimeout(() => {
+    if (!editing() && !ptrDown) { render(); return; }
+    pendingRender = true;
+    if (card && card.isConnected) {
+      // 보이는 글자와 눌렀을 때 하는 일이 어긋나지 않게 다음 단계 버튼도 맞춤
+      const nx = card.querySelector('[data-act="next"]'), ns = nextStatus(it);
+      if (nx) { nx.hidden = !ns; if (ns) nx.textContent = "→ " + ns; }
+      const sel = card.querySelector('select[data-k="status"]');
+      if (sel && sel.value !== it.status) sel.value = it.status;
+      const l = nextDate(it) ? daysLeft(nextDate(it).d) : null, dd = card.querySelector(".dd");
+      card.className = "card" + (isHot(it) ? " hot" : "") + (closed(it) ? " done" : "") + (SEL.has(it.id) ? " sel" : "");
+      dd.className = "dd " + (isHot(it) ? (l < 0 ? "over" : "hot") : "");
+      dd.textContent = ddText(it);
+    }
+    drawSummary(); renderFilters(); renderCal();
+  }, 0);
 }
 // 다른 탭에서 바꾸면 이 탭도 맞춤
-window.addEventListener("storage", (e) => { if (e.key === KEY) load(); });
+window.addEventListener("storage", (e) => {
+  if (e.key !== KEY) return;
+  if (!editing()) { load(); return; }
+  // 고치는 중이면 화면은 그대로 두고 내용만 합침 (안 합치면 다음 저장 때 다른 탭에서 넣은 일정이 지워짐). 지금 고치는 일정은 이 탭 것을 씀
+  let inc;
+  try { inc = clean(JSON.parse(e.newValue || "[]")); } catch (x) { return; }
+  const cur = document.activeElement.closest(".card"), curId = cur ? cur.id.slice(2) : "";
+  const byId = new Map(items.map((x) => [x.id, x]));
+  const mine = byId.get(curId);
+  items = inc.map((x) => {
+    const o = byId.get(x.id);
+    if (!o) return x;
+    if (o === mine) return o;
+    Object.keys(o).forEach((k) => delete o[k]); // 같은 물건을 그대로 고쳐 써야 화면의 버튼들이 옛 값을 붙들지 않음
+    return Object.assign(o, x);
+  });
+  if (mine && !items.includes(mine)) items.unshift(mine);
+  pendingRender = true;
+});
 
 function renderFilters() {
   const f = $("filters");
@@ -314,7 +386,7 @@ function renderList() {
         <label class="full">캠페인 주소<input data-k="url" placeholder="https://"></label>
       </div>
       <textarea data-k="memo" placeholder="메모 (예약 시간, 미션 등)"></textarea>
-      <div class="acts">${nextStatus(it) ? `<button data-act="next" class="next">→ ${nextStatus(it)}</button>` : ""}<button data-act="edit">✏️ 수정</button><button data-act="del" class="danger">삭제</button></div>`;
+      <div class="acts"><button data-act="next" class="next"${nextStatus(it) ? "" : " hidden"}>→ ${nextStatus(it)}</button><button data-act="edit">✏️ 수정</button><button data-act="del" class="danger">삭제</button></div>`;
     const a = c.querySelector(".ttl");
     a.textContent = it.title || "(이름 없음)";
     if (/^https?:\/\//i.test(it.url || "")) a.href = it.url; else a.removeAttribute("href");
@@ -329,22 +401,24 @@ function renderList() {
         if (k === "url") { v = v.trim(); if (v && !/^https?:\/\//i.test(v)) v = "https://" + v; }
         it[k] = v;
         if (k === "title" || k === "site" || k === "url") { // 고치는 칸이 닫히지 않게 목록을 다시 그리지 않고 제목줄만 바꿈
-          try { localStorage.setItem(KEY, JSON.stringify(items)); } catch (e) {}
+          persist();
           el.value = v; a.textContent = it.title || "(이름 없음)";
           if (/^https?:\/\//i.test(it.url || "")) a.href = it.url; else a.removeAttribute("href");
           c.querySelector(".site").textContent = [it.site, it.applyEnd ? "신청 마감 " + it.applyEnd : "", it.period ? "리뷰 기간 " + it.period : ""].filter(Boolean).join(" · ");
           renderCal();
           return;
         }
-        save();
+        if (k === "memo") { persist(); return; } // 메모는 다른 곳에 안 보이니 저장만
+        softSave(c, it);
       });
+      if (k === "memo") { let mt = 0; el.addEventListener("input", () => { it.memo = el.value; clearTimeout(mt); mt = setTimeout(persist, 600); }); } // 치는 대로 저장 (앱을 바꾸거나 닫아도 안 날아가게)
     });
     const pk = c.querySelector(".pick");
     pk.checked = SEL.has(it.id); c.classList.toggle("sel", pk.checked);
     pk.addEventListener("change", () => { pk.checked ? SEL.add(it.id) : SEL.delete(it.id); c.classList.toggle("sel", pk.checked); drawSel(); });
     c.querySelector('[data-act="edit"]').onclick = (ev) => { const e = c.querySelector(".edit"); e.hidden = !e.hidden; ev.target.textContent = e.hidden ? "✏️ 수정" : "닫기"; if (!e.hidden) e.querySelector("input").focus(); };
     const nx = c.querySelector('[data-act="next"]');
-    if (nx) nx.onclick = () => { it.status = nextStatus(it); save(); };
+    if (nx) nx.onclick = () => { const ns = nextStatus(it); if (!ns) return; it.status = ns; save(); };
     c.querySelector('[data-act="del"]').onclick = () => {
       if (!confirm("'" + (it.title || "이 일정") + "'을 지울까요?")) return;
       items = items.filter((x) => x.id !== it.id);
@@ -381,21 +455,50 @@ function renderCal() {
     const k = iso(day);
     const d = document.createElement("div");
     d.className = "d" + (day.getMonth() !== m ? " out" : "") + (k === t ? " today" : "");
+    d.dataset.k = k;
     d.innerHTML = `<div class="n">${day.getDate()}</div>`;
-    (ev[k] || []).forEach((e) => {
+    const list = ev[k] || [];
+    list.forEach((e) => {
       const s = document.createElement("span");
       s.className = "ev " + e.cls;
-      s.textContent = e.label;
+      s.innerHTML = `<i></i><b></b>`;
+      s.firstChild.textContent = e.label.slice(0, 2); s.lastChild.textContent = e.label.slice(2);
       s.title = e.label;
-      s.onclick = () => {
-        if (filter !== "전체" && !(filter === "진행 중" && !closed(e.it)) && filter !== e.it.status) { filter = "전체"; render(); }
-        const card = $("c_" + e.it.id);
-        if (card) { card.scrollIntoView({ behavior: "smooth", block: "center" }); card.animate([{ background: "#fff7cc" }, { background: "#fff" }], 1500); }
-      };
       d.appendChild(s);
     });
+    if (list.length) {
+      d.classList.add("has"); d.tabIndex = 0; d.setAttribute("role", "button");
+      d.setAttribute("aria-label", (day.getMonth() + 1) + "월 " + day.getDate() + "일 일정 " + list.length + "건");
+      const open = () => { calDay = k; drawDay(ev); };
+      d.onclick = open;
+      d.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } };
+    }
+    if (k === calDay) d.classList.add("pick");
     cal.appendChild(d);
   }
+  drawDay(ev);
+}
+// 달력에서 고른 날의 일정 (누르면 목록의 그 일정으로)
+let calDay = "";
+function goCard(it) {
+  if (filter !== "전체" && !(filter === "진행 중" && !closed(it)) && filter !== it.status) { filter = "전체"; render(); }
+  const card = $("c_" + it.id);
+  if (card) { card.scrollIntoView({ behavior: "smooth", block: "center" }); card.animate([{ boxShadow: "0 0 0 3px #2bd48a" }, { boxShadow: "0 0 0 0 rgba(43,212,138,0)" }], 1600); }
+}
+function drawDay(ev) {
+  const box = $("dayBox"), list = (calDay && ev[calDay]) || [];
+  document.querySelectorAll("#cal .d.pick").forEach((x) => x.classList.remove("pick"));
+  if (!list.length) { box.hidden = true; box.innerHTML = ""; return; }
+  const [, m, dd] = calDay.split("-");
+  box.hidden = false;
+  box.innerHTML = `<b>${+m}월 ${+dd}일</b>`;
+  list.forEach((e) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "ev " + e.cls; b.textContent = e.label;
+    b.onclick = () => goCard(e.it);
+    box.appendChild(b);
+  });
+  [...document.querySelectorAll("#cal .d")].forEach((x) => { if (x.dataset.k === calDay) x.classList.add("pick"); });
 }
 
 function drawSel() {
@@ -405,19 +508,23 @@ function drawSel() {
   const vis = [...document.querySelectorAll("#list .pick")];
   $("selAll").checked = vis.length > 0 && vis.every((x) => x.checked);
 }
-function render() {
+function drawSummary() {
   const open = items.filter((x) => !closed(x));
   const hot = open.filter(isHot);
   $("summary").textContent = `진행 중 ${open.length}건 · 마감·방문 ${HOT_DAYS}일 이내 ${hot.length}건` + (hot.length ? " (빨간 칸부터 챙기세요)" : "");
+}
+function render() {
+  pendingRender = false;
+  drawSummary();
   renderFilters();
   renderList();
   renderCal();
   drawSel();
 }
 
-$("prevM").onclick = () => { calBase.setMonth(calBase.getMonth() - 1); renderCal(); };
-$("nextM").onclick = () => { calBase.setMonth(calBase.getMonth() + 1); renderCal(); };
-$("todayM").onclick = () => { calBase = new Date(); calBase.setDate(1); renderCal(); };
+$("prevM").onclick = () => { calBase.setMonth(calBase.getMonth() - 1); calDay = ""; renderCal(); };
+$("nextM").onclick = () => { calBase.setMonth(calBase.getMonth() + 1); calDay = ""; renderCal(); };
+$("todayM").onclick = () => { calBase = new Date(); calBase.setDate(1); calDay = ""; renderCal(); };
 $("aStatus").innerHTML = STATUSES.map((s) => `<option>${s}</option>`).join("");
 $("addToggle").onclick = () => { $("addBox").classList.toggle("show"); if ($("addBox").classList.contains("show")) $("aTitle").focus(); };
 document.getElementById("year").textContent = new Date().getFullYear();
@@ -425,13 +532,19 @@ $("aSave").onclick = () => {
   const title = $("aTitle").value.trim();
   if (!title) { $("aTitle").focus(); $("aTitle").placeholder = "캠페인 이름을 넣어 주세요"; $("aTitle").style.borderColor = "#d92d20"; return; }
   $("aTitle").style.borderColor = "";
-  items.unshift({
-    id: "s" + Date.now(), t: Date.now(), title, site: $("aSite").value.trim(), url: $("aUrl").value.trim(),
+  let url = $("aUrl").value.trim();
+  if (url && !/^https?:\/\//i.test(url)) url = /^[a-z][a-z0-9+.-]*:/i.test(url) ? "" : "https://" + url; // www.… 만 넣어도 링크가 되게, 이상한 주소는 버림
+  const it = {
+    id: "s" + Date.now(), t: Date.now(), title, site: $("aSite").value.trim(), url,
     status: $("aStatus").value, announce: $("aAnn").value, visit: $("aVisit").value, reviewEnd: $("aDue").value, memo: ""
-  });
+  };
+  items.unshift(it);
   ["aTitle", "aSite", "aUrl", "aAnn", "aVisit", "aDue"].forEach((k) => ($(k).value = ""));
   $("addBox").classList.remove("show");
+  // 지금 보는 묶음(예: 완료)에 새 일정이 안 걸리면 보이는 묶음으로 바꿈 (추가가 안 된 것처럼 보였음)
+  if (filter !== "전체" && !(filter === "진행 중" && !closed(it)) && filter !== it.status) { filter = closed(it) ? "전체" : "진행 중"; SEL.clear(); }
   save();
+  goCard(it);
 };
 $("exportBtn").onclick = () => {
   const blob = new Blob([JSON.stringify(items, null, 1)], { type: "application/json" });
@@ -486,7 +599,7 @@ $("importFile").onchange = async (e) => {
     const data = JSON.parse(await f.text());
     if (!Array.isArray(data)) throw new Error("bad");
     const have = new Set(items.map((x) => x.id));
-    const add = data.filter((x) => x && x.id && !have.has(x.id));
+    const add = clean(data).filter((x) => !have.has(x.id));
     items = items.concat(add);
     save();
     alert(add.length + "건을 불러왔어요. (이미 있는 일정은 건너뜀)");
@@ -495,6 +608,14 @@ $("importFile").onchange = async (e) => {
   }
   e.target.value = "";
 };
+// 칸에서 손을 떼면 미뤄 둔 다시 그리기(순서 맞추기)를 함. 버튼을 누르는 도중에 그리면 버튼이 사라져 누른 게 날아가므로, 누르기가 끝난 뒤에
+const later = () => setTimeout(() => { if (pendingRender && !editing() && !ptrDown) render(); }, 0);
+const ptrEnd = () => { if (!ptrDown) return; ptrDown = false; clearTimeout(ptrT); later(); };
+document.addEventListener("pointerdown", () => { ptrDown = true; clearTimeout(ptrT); }, true);
+document.addEventListener("click", ptrEnd); // 버튼이 할 일을 끝낸 뒤
+document.addEventListener("pointercancel", ptrEnd, true);
+document.addEventListener("pointerup", () => { clearTimeout(ptrT); ptrT = setTimeout(ptrEnd, 350); }, true); // click 이 안 오는 경우(끌기 등)
+$("list").addEventListener("focusout", later);
 load();
 </script>
 <script>

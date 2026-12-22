@@ -162,7 +162,9 @@
   function fail(t, d) { $("loading").hidden = true; $("err").hidden = false; $("errT").textContent = t; $("errD").textContent = d || ""; $("main").removeAttribute("aria-busy"); }
   if (!/^[a-z0-9_-]{3,30}$/.test(id) || !/^[A-Za-z0-9_-]{12}$/.test(k)) return fail("프로필 주소가 올바르지 않아요", "위젯을 눌러서 들어오거나, 블로거가 공유한 주소 그대로 열어 주세요.");
   var p = new URLSearchParams({ mode: "profile", blog: id, k: k });
-  BLNet.json(A.WORKER + "?" + p.toString(), {}, 20000).then(render, function (e) { fail("프로필을 불러오지 못했어요", e.message); });
+  BLNet.json(A.WORKER + "?" + p.toString(), {}, 20000).then(function (j) {
+    try { render(j); } catch (e) { $("pf").hidden = true; fail("프로필을 불러오지 못했어요", BLNet.MSG.bad); } // 답에 빠진 칸이 있어 그리다 멈춘 경우
+  }, function (e) { fail("프로필을 불러오지 못했어요", e.message); });
 
   function render(j) {
     if (!j || !j.ok) return fail("프로필을 볼 수 없어요", BLNet.ko(j && j.error, "비공개이거나 주소가 맞지 않아요."));

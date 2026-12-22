@@ -280,9 +280,10 @@
   // 복사한 글(앱 공유 문구 포함)에서 블로그 주소·아이디만 뽑음. naver.me 짧은 주소는 서버가 풀어 줌
   function pickBlog(text) { return BLNet.pickBlog(text); }
   // 블로그 아이디는 영어·숫자·_·- 만 쓰니까, 주소가 아니면 한글·공백 같은 건 다 빼고 아이디만 남김
-  function onlyId(text) {
+  function onlyId(text, typing) {
     const t = String(text || "");
     if (/[./:]/.test(t)) return t.trim(); // 주소를 치는 중이면 건드리지 않음
+    if (typing && /[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(t)) return t; // 블로그 이름을 치는 중 ("맛집 2024")이면 영어·숫자가 섞여 있어도 그대로 둠
     const parts = t.match(/[A-Za-z0-9_-]+/g) || [];
     const id = parts.find((x) => x.length >= 3);
     if (!id && /[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(t)) return t; // 블로그 이름·별명을 치는 중이면 그대로 둠 (칸 아래 목록에서 고름)
@@ -290,10 +291,10 @@
   }
   $("blog").addEventListener("input", (e) => {
     if (e.isComposing) return; // 한글 입력 조합 중에는 기다렸다가
-    const v = onlyId($("blog").value);
+    const v = onlyId($("blog").value, true);
     if (v !== $("blog").value) $("blog").value = v;
   });
-  $("blog").addEventListener("compositionend", () => { $("blog").value = onlyId($("blog").value); });
+  $("blog").addEventListener("compositionend", () => { const v = onlyId($("blog").value, true); if (v !== $("blog").value) $("blog").value = v; });
   const RKEY = "chmoa-recent-blogs";
   function getRecent() { try { return JSON.parse(localStorage.getItem(RKEY) || "[]"); } catch (e) { return []; } }
   function saveRecent(id, title) {
@@ -345,18 +346,21 @@
     b.innerHTML = "<span class='spin'></span>최근 글을 읽는 중… (10~20초)";
     const mode0 = MODE;
     $("msg").textContent = "";
+    // 오래 걸릴 때 멈춘 것처럼 보이지 않게 (히스토리와 같은 줄)
+    const slow = setTimeout(() => { if (b.disabled) $("msg").innerHTML = "<span class='spin'></span>조금 더 걸려요 · 잠시만요"; }, 25000);
     try {
-      const r = await BLNet.json(WORKER_URL + "?blog=" + encodeURIComponent(v) + (MODE === "adpost" ? "&mode=adpost" : ""), {}, 90000);
+      const r = await BLNet.json(WORKER_URL + "?blog=" + encodeURIComponent(v) + (MODE === "adpost" ? "&mode=adpost" : ""), {}, 60000);
       if (r.status === "need_login") { $("msg").innerHTML = "<span class='err'>" + esc(r.error) + "</span> <a href='login.html?r=" + encodeURIComponent(location.pathname + location.search) + "'>로그인하기</a>"; return; }
       if (r.error) throw new Error(BLNet.ko(r.error, "분석에 실패했어요. 잠시 뒤 다시 해 주세요."));
       if (MODE !== mode0) return; // 기다리는 사이 다른 진단 탭으로 바꿨으면 결과를 버림
-      if (r.mode === "adpost" ? !Array.isArray(r.checks) : !Array.isArray(r.items)) throw new Error("결과를 읽지 못했어요. 잠시 뒤 다시 해 주세요.");
+      if (!r.blog || (r.mode === "adpost" ? !Array.isArray(r.checks) || typeof r.passed !== "number" || typeof r.known !== "number" : !Array.isArray(r.items))) throw new Error("결과를 읽지 못했어요. 잠시 뒤 다시 해 주세요.");
       r.mode === "adpost" ? showAd(r, false) : show(r, false);
       if (r.blog && r.blog.id) { $("blog").value = r.blog.id; saveRecent(r.blog.id, r.blog.title); history.replaceState(null, "", "?" + new URLSearchParams(Object.assign(MODE === "adpost" ? { mode: "adpost" } : {}, { blog: r.blog.id }))); }
       $("msg").textContent = "분석 끝 · 페이지를 나가면 사라져요";
     } catch (e) {
       $("msg").innerHTML = "<span class='err'>" + esc(e.message || "분석에 실패했어요. 잠시 뒤 다시 해 주세요.") + "</span>";
     } finally {
+      clearTimeout(slow);
       b.disabled = false;
       b.textContent = "블로그 분석 시작";
     }
