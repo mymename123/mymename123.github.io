@@ -129,3 +129,4 @@ footer.sitef a { color: var(--sub); }
 @media (max-width: 600px) {
   .tbl::before { content: "← 옆으로 밀어 보기"; display: block; position: sticky; left: 0; font-size: 12px; color: var(--sub); margin-bottom: 4px; }
 }
+@media (min-width: 500px) { .tbl.tbl-s::before { content: none; } }
