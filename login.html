@@ -148,7 +148,7 @@
         '<section class="lg-prov" aria-labelledby="provH"><h2 id="provH">로그인 방법</h2><ul id="provs"><li><span class="cm-cap">불러오는 중…</span></li></ul>' +
         '<p class="cm-cap">다른 로그인 방법을 추가하면 어느 것으로 로그인해도 같은 회원이에요.</p></section>';
       provs(u.providers);
-      // 탈퇴는 카드 밖 아래에 작은 글씨로 (동혁 결정: 눈에 덜 띄게, 빨간색 말고 검은색)
+      // 탈퇴는 카드 밖 아래에 작은 글씨로 (눈에 덜 띄게, 빨간색 말고 검은색)
       after.innerHTML = '<button class="lg-quiet" type="button" id="bye" aria-expanded="false" aria-controls="byeBox">회원 탈퇴</button><div id="byeBox"></div>';
       document.getElementById("out").addEventListener("click", function () {
         this.disabled = true;

@@ -161,7 +161,7 @@
     function load(k, d) { try { return Object.assign(d, JSON.parse(localStorage.getItem(k) || "{}")); } catch (e) { return d; } }
     function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
     function msg(el, text, err) { if (el) el.innerHTML = text ? '<p class="cm-msg' + (err ? " err" : "") + '" role="' + (err ? "alert" : "status") + '">' + esc(text) + "</p>" : ""; }
-    // (2026-11-14 동혁) 가게 정보는 띄어서: 항목마다 빈 줄, 영업시간·주차는 제목 줄 아래 한 줄씩, (라스트오더 …)·(… 무료)는 다음 줄, 요일 하나는 "토요일" (확장 프로그램 spreadInfo 와 같은 모양)
+    // (2026-11-14) 가게 정보는 띄어서: 항목마다 빈 줄, 영업시간·주차는 제목 줄 아래 한 줄씩, (라스트오더 …)·(… 무료)는 다음 줄, 요일 하나는 "토요일" (확장 프로그램 spreadInfo 와 같은 모양)
     function spreadInfo(body) {
       var L = String(body || "").split("\n"), ti = -1;
       for (var i = 0; i < L.length; i++) if (/^\s*[^\s가-힣]*\s*(가게|숙소|상품)\s*정보/.test(L[i]) || /^\s*📍\s*여행 정보/.test(L[i])) { ti = i; break; }
@@ -422,7 +422,7 @@
       return true;
     }
     // ---------- 사진 속 촬영 날짜 (EXIF) ----------
-    // (2026-11-17 동혁) 방문일은 파일 날짜보다 사진을 찍은 날짜가 정확함
+    // (2026-11-17) 방문일은 파일 날짜보다 사진을 찍은 날짜가 정확함
     async function exifOf(f) {
       var out = { day: null };
       try {
@@ -524,7 +524,7 @@
     function syncMemos() { main.querySelectorAll("#grid input[data-m]").forEach(function (x) { if (items[+x.dataset.m]) items[+x.dataset.m].memo = x.value; }); }
     function pickSort(list) {
       var fs = Array.prototype.filter.call(list || [], function (f) { return /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name); });
-      return fs; // (2026-11-12 동혁) 고른 순서 그대로. 순서는 ◀ ▶ 로 바꿈
+      return fs; // (2026-11-12) 고른 순서 그대로. 순서는 ◀ ▶ 로 바꿈
     }
     // 사진 1장을 읽어 큰 사진(PC용)과 작은 미리 보기로 줄임. 못 읽으면 한 번 더 해 봄
     async function prep(f) {
@@ -661,7 +661,7 @@
         done(); say("오류가 났어요: " + String((e && e.message) || e), true);
       }
     }
-    // (2026-11-15 동혁) 협찬 글: 초안을 만들지 않고 사진만 올려 PC로 넘김 (AI 없음)
+    // (2026-11-15) 협찬 글: 초안을 만들지 않고 사진만 올려 PC로 넘김 (AI 없음)
     async function sendPhotos() {
       var say = function (t, err) { msg($("nmsg"), t, err); };
       var meta = metaNow(), b64s = items.map(function (x) { return x.b64; }), prev = items.map(function (x) { return x.url; }), n = b64s.length;
