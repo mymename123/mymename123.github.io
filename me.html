@@ -107,13 +107,14 @@
     }
     function gate(title, text, btn) { main.innerHTML = HEAD + '<div class="cm-card mb-card"><h2 class="cm-h3">' + esc(title) + '</h2><p class="cm-cap">' + text + "</p>" + (btn || "") + "</div>"; }
 
-    function load() {
+    function load(after) {
       if (!A.on()) { gate("곧 열려요", "회원 기능은 준비 중이에요. 지금은 로그인 없이 모든 기능을 쓸 수 있어요.", '<div><a class="cm-btn" href="index.html">첫 화면으로</a></div>'); return; }
       if (!A.token()) { gate("로그인이 필요해요", "내 블로그를 등록하면 날짜별 숫자를 기록하고, 무료 첫 진단 결과를 저장해 둘 수 있어요.", '<div><a class="cm-btn pri" href="login.html?r=' + encodeURIComponent(location.pathname + location.search) + '">로그인하기</a></div>'); return; }
       api("/me/blog" + (PICK ? "?blog=" + encodeURIComponent(PICK) : "")).then(function (j) {
         if (j && j.status === "need_login") { A.clear(); load(); return; }
         if (!j || !j.ok) { gate("불러오지 못했어요", esc((j && j.error) || "잠시 뒤 다시 해 주세요."), '<div><button class="cm-btn" type="button" onclick="location.reload()">다시 불러오기</button></div>'); return; }
         D = j; draw();
+        if (after) after();
       });
     }
 
@@ -259,9 +260,9 @@
         if (box.innerHTML) { box.innerHTML = ""; t.setAttribute("aria-expanded", "false"); return; }
         t.setAttribute("aria-expanded", "true");
         box.innerHTML = '<div class="mb-ask"><p class="cm-cap"><b>내 블로그 등록을 해제할까요?</b> 다시 등록하려면 소개글 확인을 한 번 더 해야 해요. 이 블로그의 무료 진단을 이미 썼다면 다시 등록해도 다시 받을 수 없어요.</p>' +
-          '<div class="mb-row"><button class="cm-btn" type="button" id="relYes">해제하기</button><button class="cm-btn ghost" type="button" id="relNo">취소</button></div></div>';
+          '<div class="mb-row"><button class="cm-btn" type="button" id="relYes">해제하기</button><button class="cm-btn ghost" type="button" id="relNo">취소</button></div><div id="relMsg"></div></div>';
         $("relNo").addEventListener("click", function () { box.innerHTML = ""; t.setAttribute("aria-expanded", "false"); t.focus(); });
-        $("relYes").addEventListener("click", function () { var y = this; busy(y, true, "해제하는 중"); api("/me/blog", { act: "release", blog: D.blog.id }).then(function () { PICK = ""; load(); }); });
+        $("relYes").addEventListener("click", function () { var y = this; busy(y, true, "해제하는 중"); api("/me/blog", { act: "release", blog: D.blog.id }).then(function (j) { if (!j.ok) { busy(y, false); msg($("relMsg"), j.error || "해제하지 못했어요. 잠시 뒤 다시 해 주세요.", true); return; } PICK = ""; load(); }); });
       });
       main.querySelectorAll("[data-k]").forEach(function (b) {
         b.addEventListener("click", function () {
@@ -285,10 +286,9 @@
       RKS[key] = RKS[key] || rk();
       api("/me/diagnose", { kind: k, rk: RKS[key], blog: D.blog.id, confirm: again ? "tokens" : undefined }).then(function (j) {
         BUSY = false;
-        if (!j.slow) delete RKS[key];
+        if (!j.slow && !j.lost) delete RKS[key]; // 답을 못 받았으면 서버에서 끝났을 수 있어 다음에 같은 번호로
         if (j.ok && j.id) { location.href = "analyze.html?saved=" + encodeURIComponent(j.id); return; }
-        load();
-        setTimeout(function () { var m = $("dmsg"); if (m) msg(m, j.error || "진단에 실패했어요. 잠시 뒤 다시 해 주세요.", true); }, 400);
+        load(function () { var m = $("dmsg"); if (m) msg(m, j.error || "진단에 실패했어요. 잠시 뒤 다시 해 주세요.", true); });
       });
     }
     load();

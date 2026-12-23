@@ -156,6 +156,7 @@
     var cur = null;        // 지금 보는 초안
     var curFiles = null;   // 방금 만든 초안의 사진 { id, b64s, prev, meta } (다시 쓰기·다시 올리기·썸네일용, 페이지를 떠나면 사라짐)
     var busyNow = false;
+    var dirty = false;     // 초안 화면에서 고치고 아직 저장 안 함
     var BIG = 1600, MAXB64 = 1850000;
 
     function load(k, d) { try { return Object.assign(d, JSON.parse(localStorage.getItem(k) || "{}")); } catch (e) { return d; } }
@@ -189,14 +190,23 @@
     function left(ms) { var h = Math.round((ms - Date.now()) / 3600000); return h <= 0 ? "곧 지워져요" : h < 24 ? h + "시간 뒤 지워져요" : Math.round(h / 24) + "일 뒤 지워져요"; }
     function api(path, body, text) {
       var opt = body ? { method: "POST", body: JSON.stringify(body) } : text != null ? { method: "POST", body: text, headers: { "Content-Type": "text/plain" } } : {};
-      return A.fetch(path, opt).then(function (r) { return r.json(); }).catch(function () { return { ok: false, offline: true, error: "인터넷 연결을 확인하고 다시 해 주세요." }; });
+      // 답이 없으면 끊음 (글쓰기는 Claude가 3분까지 걸려 4분) · 영어·HTML 오류는 한국어로 · 로그인 끊김은 머리말 로그인 버튼으로
+      opt.timeout = /^\/draft\/write/.test(path) ? 240000 : (body || text != null) ? 120000 : 45000;
+      var srv = "잠시 문제가 생겼어요. 잠시 뒤 다시 해 주세요.";
+      return A.fetch(path, opt).then(function (r) { return r.text(); }).then(function (t) {
+        var j = null; try { j = JSON.parse(t); } catch (e) {}
+        if (!j || typeof j !== "object") return { ok: false, error: srv };
+        if (!j.ok && j.error && !/[가-힣]/.test(j.error)) j.error = srv;
+        if (j.status === "need_login") { A.clear(); j.error = "로그인이 끊겼어요. 오른쪽 위에서 다시 로그인해 주세요."; }
+        return j;
+      }).catch(function (e) { var slow = !!e && e.name === "AbortError"; return { ok: false, offline: true, slow: slow, error: slow ? "서버 응답이 너무 늦어요. 잠시 뒤 다시 해 주세요." : "인터넷 연결을 확인하고 다시 해 주세요." }; });
     }
     function gate(title, text, btn) { main.innerHTML = HEAD + '<div class="cm-card pd-card"><h2 class="cm-h3">' + esc(title) + '</h2><p class="cm-cap">' + text + "</p>" + (btn || "") + "</div>"; }
     function top() { window.scrollTo(0, 0); }
 
     // ---------- 첫 화면 ----------
     function home() {
-      cur = null;
+      cur = null; dirty = false;
       if (!A.on()) { gate("곧 열려요", "회원 기능은 준비 중이에요.", '<div><a class="cm-btn" href="index.html">첫 화면으로</a></div>'); return; }
       if (!A.token()) { gate("로그인이 필요해요", "사진 초안은 로그인한 회원만 쓸 수 있어요. 초안과 사진은 내 계정에만 보관돼요.", '<div><a class="cm-btn pri" href="login.html?r=' + encodeURIComponent("/draft.html") + '">로그인하기</a></div>'); return; }
       api("/draft/list").then(function (j) {
@@ -635,6 +645,7 @@
           say("AI가 사진과 가게 정보를 보고 질문을 만드는 중… (10~20초)");
           var aq = null;
           try { aq = await api("/draft/ask", null, JSON.stringify(meta) + "\n" + thumbs.join("\n")); } catch (e) {}
+          if (aq && aq.status === "need_login") { say(aq.error, true); done(); return; } // 질문에 다 답한 뒤에야 알게 되지 않게
           meta.qa = await askSheet(aq && aq.ok ? aq.qs : null, meta.kind);
         }
         say("초안 칸을 만드는 중…");
@@ -651,7 +662,10 @@
         var miss = await up;
         done();
         if (!w.ok && !(w.draft && w.draft.status === "done")) {
-          say((w.error || "AI가 글을 쓰지 못했어요.") + " 사진은 보관함에 올라가 있어요. 보관함에서 열어 ‘다시 쓰기’를 눌러 주세요.", true);
+          var why = w.error || "AI가 글을 쓰지 못했어요.";
+          var g = await api("/draft/get?id=" + encodeURIComponent(id));
+          if (g && g.ok && g.draft) { items = []; place = null; g.draft.err = why; showDraft(g.draft, miss, false, upErr); return; } // 바로 ‘다시 쓰기’를 누를 수 있게
+          say(why + " 사진은 보관함에 올라가 있어요. 보관함에서 열어 주세요.", true);
           api("/draft/list").then(function (x) { if (x && x.ok) L = x; });
           return;
         }
@@ -739,7 +753,7 @@
       function fill(i, v) {
         v = String(v || "").trim(); if (!v) return;
         var t = ta.value, b = blankList(t)[i]; if (!b) return;
-        ta.value = t.slice(0, b.at) + v + t.slice(b.at + b.len);
+        ta.value = t.slice(0, b.at) + v + t.slice(b.at + b.len); dirty = true;
         draw(); drawM();
         msg($("dmsg"), "넣었어요. 다 채운 뒤 💾 고친 글 저장을 눌러 주세요.");
       }
@@ -814,7 +828,7 @@
       });
     }
     function showDraft(d, miss, cut, why) {
-      cur = d; miss = miss || [];
+      cur = d; miss = miss || []; dirty = false;
       var mine = curFiles && curFiles.id === d.id ? curFiles : null;
       if (d.meta && d.meta.photoOnly) return showPhotoOnly(d, miss);
       var need = (d.body.match(/확인 필요|직접 느낀 점 입력|✍/g) || []).length;
@@ -846,9 +860,10 @@
         '<div class="cm-card pd-card"><h2 class="cm-h3">PC에서 불러오기</h2><ol class="pd-steps"><li>PC 크롬에서 네이버 블로그 글쓰기 화면을 열어요.</li><li>📸 본문 작성 창에서 “📱 폰 초안”을 눌러 이 초안을 골라요.</li><li>사진과 글이 순서대로 들어가면 확인하고 예약 발행해요. 썸네일을 만들어 뒀으면 글 맨 앞에 같이 들어가요.</li></ol>' +
         '<p class="cm-cap">확장 없으면 “📋 글 복사” + 사진은 직접</p></div>';
       top();
-      $("back").addEventListener("click", home);
+      $("back").addEventListener("click", function () { if (dirty && !confirm("고친 글을 저장하지 않았어요. 보관함으로 갈까요?")) return; dirty = false; home(); });
+      ["d-title", "d-body", "d-tags"].forEach(function (k) { $(k).addEventListener("input", function () { dirty = true; }); });
       main.querySelectorAll("[data-t]").forEach(function (b) { b.addEventListener("click", function () {
-        $("d-title").value = b.dataset.t;
+        $("d-title").value = b.dataset.t; dirty = true;
         main.querySelectorAll("[data-t]").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
       }); });
       var dm = $("dmsg");
@@ -856,7 +871,7 @@
       bindBlanks(d);
       $("d-save").addEventListener("click", function () {
         api("/draft/save", { id: d.id, title: $("d-title").value, body: $("d-body").value, tags: $("d-tags").value }).then(function (j) {
-          if (j.ok) cur = j.draft;
+          if (j.ok) { cur = j.draft; dirty = false; }
           msg(dm, j.ok ? "저장했어요. PC에서 불러오면 고친 글이 들어가요." : j.error || "저장하지 못했어요.", !j.ok);
         });
       });
@@ -1461,7 +1476,7 @@
       if ($("k-off")) $("k-off").addEventListener("click", function () { api("/draft/key", { act: "off" }).then(home); });
     }
 
-    window.addEventListener("beforeunload", function (e) { if (busyNow) { e.preventDefault(); e.returnValue = ""; } });
+    window.addEventListener("beforeunload", function (e) { if (busyNow || dirty) { e.preventDefault(); e.returnValue = ""; } });
     home();
   })();
   // ☰ 메뉴 열고 닫기 (바깥 누르기·Esc·메뉴 고르기로 닫힘)
