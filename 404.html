@@ -63,12 +63,10 @@
 </div>
 <footer class="sitef"><a href="guide.html">블로그 가이드</a><a href="index.html#sites">체험단 사이트 모음</a><a href="about.html">소개·문의</a><a href="privacy.html">개인정보처리방침</a><br>© 2026 블로랩</footer>
 <script>
-  // ☰ 메뉴 열고 닫기 (바깥 누르기·Esc·메뉴 고르기로 닫힘) + 지금 페이지 표시
+  // ☰ 메뉴 열고 닫기 (바깥 누르기·Esc·메뉴 고르기로 닫힘)
   (function () {
     var b = document.getElementById("mbtn"), n = document.getElementById("mnav");
     if (!b || !n) return;
-    var here = (location.pathname.split("/").pop() || "index.html") + location.search;
-    document.querySelectorAll(".sh-nav a, .mnav a").forEach(function (a) { if (a.getAttribute("href") === here) { a.classList.add("on"); a.setAttribute("aria-current", "page"); } });
     function set(open) { n.hidden = !open; b.setAttribute("aria-expanded", open ? "true" : "false"); b.setAttribute("aria-label", open ? "메뉴 닫기" : "메뉴 열기"); }
     b.addEventListener("click", function (e) { e.stopPropagation(); set(n.hidden); });
     n.addEventListener("click", function () { set(false); });
