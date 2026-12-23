@@ -199,6 +199,7 @@
       main.querySelectorAll("[data-check]").forEach(function (b) { b.addEventListener("click", function () {
         if (RUN || AUTO) return; // 다른 글을 찾는 중이면 한 번에 하나만 (하루 횟수를 두 번 쓰지 않게)
         var id = b.getAttribute("data-check"); AUTO = true; RUN = id;
+        main.querySelectorAll("[data-check]").forEach(function (x) { if (x !== b) x.disabled = true; });
         check(id, b, function (j) { AUTO = false; RUN = ""; msg = j.ok ? "찾았어요: " + num(j.found) + "곳" + (j.newN ? " (새로 " + j.newN + "곳)" : "") : j.error || "잠시 뒤 다시 해 주세요."; load(); }); }); });
     }
     function item(p) {
