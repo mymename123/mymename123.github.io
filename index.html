@@ -235,7 +235,7 @@
   section.guide ul { padding-left: 20px; }
   details { border-top: 1px solid var(--line); padding: 12px 0; }
   details:first-of-type { border-top: 0; }
-  details summary { cursor: pointer; font-weight: 600; }
+  details summary { cursor: pointer; font-weight: 600; padding: 10px 0; }
 
   footer.sf { margin-top: 72px; background: var(--navy); color: var(--navy-sub); font-size: 13.5px; }
   footer.sf .wrap { padding-block: 36px 52px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px 32px; }
@@ -424,7 +424,7 @@
       </a>
       <a class="tool" href="analyze.html?mode=adpost">
         <span class="cm-ic"><svg viewBox="0 0 24 24"><rect x="3.5" y="6.5" width="17" height="11" rx="2"/><path d="M12 9.5v5M9.5 12h5"/></svg></span>
-        <span class="tt"><b>애드포스트 탈락원인 진단</b><span>승인 기준과 내 블로그를 나란히 비교해요.</span></span>
+        <span class="tt"><b>애드포스트 탈락원인 진단</b><span>알려진 기준과 내 블로그를 나란히 비교해요.</span></span>
         <span class="chips"><span>운영 90일</span><span>글 50개</span><span>방문자 100명</span></span>
         <span class="more">진단하기 →</span>
       </a>
@@ -628,9 +628,20 @@
       t.onerror = next;
       t.src = src;
     };
-    next();
+    later(next);
     box.appendChild(img);
     return box;
+  }
+  // 아이콘은 사이트 모음 근처까지 내려왔을 때 불러옴 (첫 화면 속도)
+  const icoQ = [];
+  let icoGo = !("IntersectionObserver" in window);
+  function later(fn) { if (icoGo) fn(); else icoQ.push(fn); }
+  if (!icoGo) {
+    const io = new IntersectionObserver((es) => {
+      if (!es.some((e) => e.isIntersecting)) return;
+      io.disconnect(); icoGo = true; icoQ.splice(0).forEach((f) => f());
+    }, { rootMargin: "600px 0px" });
+    io.observe(document.getElementById("sites"));
   }
   function render() {
     const grid = document.getElementById("grid");

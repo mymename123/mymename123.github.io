@@ -48,9 +48,10 @@
           var j = null; try { j = JSON.parse(t); } catch (e) {}
           if (!j || typeof j !== "object") return { ok: false, error: srv }; // 서버가 500 화면 같은 걸 보냄 (인터넷 탓이 아님)
           if (!j.ok && j.error && !/[가-힣]/.test(j.error)) j.error = srv;
+          if (j.status === "need_login") { A.clear(); j.error = "로그인이 끊겼어요. 오른쪽 위에서 다시 로그인해 주세요."; } // 기간이 지남 → 머리말에 로그인 버튼이 다시 보임
           return j;
         })
-        .catch(function (e) { var slow = !!e && e.name === "AbortError"; return { ok: false, slow: slow, error: slow ? "서버 응답이 너무 늦어요. 잠시 뒤 다시 해 주세요." : "인터넷 연결을 확인하고 다시 해 주세요." }; });
+        .catch(function (e) { var slow = !!e && e.name === "AbortError"; return { ok: false, slow: slow, lost: true, error: slow ? "서버 응답이 너무 늦어요. 잠시 뒤 다시 해 주세요." : "인터넷 연결을 확인하고 다시 해 주세요." }; });
     },
     me: function (fresh) {
       if (!get(TK)) return Promise.resolve({ ok: true, login: false });
@@ -78,6 +79,7 @@
     logout: function () {
       var t = get(TK);
       A.clear();
+      put("bl-pd-form", ""); // 폰 초안 말투·예시 글 (같은 기기를 다른 사람이 쓸 수 있어서 로그아웃하면 지움)
       if (!t) return Promise.resolve();
       return fetch(API + "/auth/logout", { method: "POST", headers: { Authorization: "Bearer " + t, "Content-Type": "application/json" }, body: "{}" }).catch(function () {});
     },

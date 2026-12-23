@@ -168,7 +168,7 @@
       // 답이 늦어 끊긴 뒤 다시 누르면 같은 번호로 보냄 → 서버가 같은 분석으로 알아봐서 횟수를 두 번 쓰지 않음
       RK = RK || rk();
       api("/coach/run", { rk: RK, blog: D.blog }).then(function (j) {
-        if (!(j && j.slow)) RK = "";
+        if (!(j && (j.slow || j.lost))) RK = ""; // 답을 못 받았으면 같은 번호로 다시
         if (j && j.ok) { D.last = { id: j.id, at: j.at, result: j.result }; D.left = Math.max(0, D.left - 1); draw(); return; }
         draw((j && j.error) || "분석하지 못했어요.");
       });

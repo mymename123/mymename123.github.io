@@ -196,7 +196,11 @@
         $("recentB").addEventListener("click", function () { add({ recent: 10, blog: L.blogs[0].id }, $("recentB"), "불러오는 중"); });
       }
       setTimeout(autoRun, 0);
-      main.querySelectorAll("[data-check]").forEach(function (b) { b.addEventListener("click", function () { check(b.getAttribute("data-check"), b, function (j) { msg = j.ok ? "찾았어요: " + num(j.found) + "곳" + (j.newN ? " (새로 " + j.newN + "곳)" : "") : j.error || "잠시 뒤 다시 해 주세요."; load(); }); }); });
+      main.querySelectorAll("[data-check]").forEach(function (b) { b.addEventListener("click", function () {
+        if (RUN || AUTO) return; // 다른 글을 찾는 중이면 한 번에 하나만 (하루 횟수를 두 번 쓰지 않게)
+        var id = b.getAttribute("data-check"); AUTO = true; RUN = id;
+        main.querySelectorAll("[data-check]").forEach(function (x) { if (x !== b) x.disabled = true; });
+        check(id, b, function (j) { AUTO = false; RUN = ""; msg = j.ok ? "찾았어요: " + num(j.found) + "곳" + (j.newN ? " (새로 " + j.newN + "곳)" : "") : j.error || "잠시 뒤 다시 해 주세요."; load(); }); }); });
     }
     function item(p) {
       var c = p.counts || {};
@@ -210,7 +214,7 @@
         '<div class="tr-it"><a class="t" href="track.html?id=' + encodeURIComponent(p.id) + '">' + esc(p.title || p.url) + "</a>" +
         '<div class="tr-tags">' + (p.newN ? '<span class="tr-pill new" title="마지막으로 이 글 상세를 본 뒤 새로 찾은 곳">새로 찾음 ' + p.newN + "</span>" : "") + (p.status === "gone" ? '<span class="tr-pill gone">원본 없음</span>' : "") + eng + pills + "</div>" +
         '<span class="cm-cap">' + ymd(p.pub) + " 발행 · " + (RUN === p.id ? '<span class="cm-spin" aria-hidden="true"></span> 찾는 중' : ago(p.last)) + "</span>" + found(p) + tips(p, 3) + "</div>" +
-        '<div class="tr-side"><button class="cm-btn" type="button" data-check="' + esc(p.id) + '"' + (L.left && p.status !== "gone" ? "" : " disabled") + ">" + (p.last ? "다시 찾기" : "찾기") + "</button></div></li>";
+        '<div class="tr-side"><button class="cm-btn" type="button" data-check="' + esc(p.id) + '"' + (L.left && p.status !== "gone" && !RUN ? "" : " disabled") + ">" + (p.last ? "다시 찾기" : "찾기") + "</button></div></li>";
     }
     // 찾은 곳을 목록에서 바로 보여줌 (눌러 들어가지 않아도)
     function found(p) {

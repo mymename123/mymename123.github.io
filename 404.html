@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<base href="/">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>페이지를 찾을 수 없어요 | 블로랩</title>
+<style>
+  :root { --bg: #f6f7f9; --card: #fff; --line: #e3e5e8; --text: #1f2328; --sub: #6b7280; --green: #03c75a; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #15171a; --card: #1f2226; --line: #33373d; --text: #e8eaed; --sub: #9aa0a6; } }
+  body { word-break: keep-all; margin: 0; background: var(--bg); color: var(--text); font: 15px/1.8 "Pretendard", "Malgun Gothic", sans-serif; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 60px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
+  h1 { font-size: 22px; margin: 0 0 12px; } h2 { font-size: 16px; margin: 20px 0 4px; }
+  a { color: var(--green); }
+  .nf { text-align: center; padding: 40px 22px; }
+  .nf .big { font-size: 44px; line-height: 1; margin-bottom: 10px; }
+  .nf .go { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 18px; }
+  .nf .go a { display: inline-block; padding: 11px 16px; border: 1px solid var(--line); border-radius: 10px; text-decoration: none; font-weight: 600; }
+  .nf .go a.pri { background: #0a7a52; border-color: #0a7a52; color: #fff; }
+</style>
+<!--
+  ===== 방문자 통계(구글 애널리틱스) =====
+  G-XXXXXXXXXX 를 내 측정 ID로 바꾸면 통계가 켜져요. 그대로 두면 아무것도 안 불러와요.
+-->
+<script>
+  (function () {
+    var GA_ID = "G-S3G991WQMJ";
+    if (GA_ID.indexOf("XXXX") !== -1) return;
+    var s = document.createElement("script");
+    s.async = true;
+    s.src = "https://www.googletagmanager.com/gtag/js?id=" + GA_ID;
+    document.head.appendChild(s);
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { dataLayer.push(arguments); };
+    gtag("js", new Date());
+    gtag("config", GA_ID);
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="sh"><div class="sh-in">
+  <a class="sh-logo" href="index.html"><svg width="21" height="28" viewBox="16.5 10 31 44" aria-hidden="true"><circle cx="32" cy="38.5" r="10" fill="none" stroke="#2bd48a" stroke-width="7"/><rect x="18.5" y="12" width="7" height="40" rx="3.5" fill="#fff"/><circle cx="32" cy="38.5" r="3" fill="#fff"/></svg>블로랩</a>
+  <nav class="sh-nav" aria-label="주요 메뉴"><a href="history.html">블로그 히스토리</a><a href="analyze.html">체험단 진단</a><a href="analyze.html?mode=adpost">애드포스트 진단</a><a href="schedule.html">일정 관리</a><a href="guide.html">블로그 가이드</a><a href="index.html#sites">사이트 모음</a></nav>
+  <div class="menu"><button class="mbtn" id="mbtn" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="mnav"><span></span><span></span><span></span></button>
+  <nav class="mnav" id="mnav" hidden><a href="history.html">내 블로그 히스토리</a><a href="widget.html">블로그 업적 위젯</a><a href="analyze.html">체험단 탈락원인 진단</a><a href="analyze.html?mode=adpost">애드포스트 탈락원인 진단</a><a href="schedule.html">일정 관리</a><a href="guide.html">블로그 가이드</a><a href="money.html">블로그로 돈 버는 법</a><a href="index.html#sites">체험단 사이트 모음</a><a href="about.html">소개·문의</a></nav></div>
+</div></header>
+<div class="wrap">
+  <div class="card nf">
+    <div class="big" aria-hidden="true">🔍</div>
+    <h1>페이지를 찾을 수 없어요</h1>
+    <p style="color:var(--sub);margin:0">주소가 바뀌었거나 잘못 입력됐어요</p>
+    <div class="go"><a class="pri" href="index.html">첫 화면으로</a><a href="history.html">블로그 히스토리</a><a href="guide.html">블로그 가이드</a></div>
+  </div>
+</div>
+<footer class="sitef"><a href="guide.html">블로그 가이드</a><a href="index.html#sites">체험단 사이트 모음</a><a href="about.html">소개·문의</a><a href="privacy.html">개인정보처리방침</a><br>© 2026 블로랩</footer>
+<script>
+  // ☰ 메뉴 열고 닫기 (바깥 누르기·Esc·메뉴 고르기로 닫힘)
+  (function () {
+    var b = document.getElementById("mbtn"), n = document.getElementById("mnav");
+    if (!b || !n) return;
+    function set(open) { n.hidden = !open; b.setAttribute("aria-expanded", open ? "true" : "false"); b.setAttribute("aria-label", open ? "메뉴 닫기" : "메뉴 열기"); }
+    b.addEventListener("click", function (e) { e.stopPropagation(); set(n.hidden); });
+    n.addEventListener("click", function () { set(false); });
+    document.addEventListener("click", function (e) { if (!n.hidden && !n.contains(e.target)) set(false); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !n.hidden) { set(false); b.focus(); } });
+  })();
+</script>
+<script src="auth.js"></script>
+</body>
+</html>

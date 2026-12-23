@@ -49,7 +49,7 @@
   .sub { color: var(--sub); margin: 0 0 14px; }
   .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 12px; }
   .bar button, .card button { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
-  .bar button.on { background: var(--green); border-color: var(--green); color: #fff; font-weight: bold; }
+  .bar button.on { background: var(--gbtn); border-color: var(--gbtn); color: #fff; font-weight: bold; }
   .bar .sp { flex: 1; }
   .layout { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
   @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
@@ -63,7 +63,7 @@
   .card .ttl:hover { text-decoration: underline; }
   .site { font-size: 12px; color: var(--sub); }
   .dd { font-size: 12px; font-weight: bold; border-radius: 6px; padding: 2px 8px; background: var(--soft); white-space: nowrap; }
-  .dd.hot { background: var(--red); color: #fff; }
+  .dd.hot { background: #c62f35; color: #fff; }
   .dd.over { background: #555; color: #fff; }
   .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
   .row label { font-size: 11.5px; color: var(--sub); display: flex; flex-direction: column; }
@@ -95,7 +95,8 @@
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .privacy.warn { color: #ffb4ab; } }
   :root[data-theme="dark"] .privacy.warn { color: #ffb4ab; }
   .empty { color: var(--sub); text-align: center; padding: 30px 0; }
-  .card .pick { width: 18px; height: 18px; margin: 0; flex: 0 0 auto; accent-color: var(--green); }
+  .card .pick { width: 24px; height: 24px; margin: 0; flex: 0 0 auto; accent-color: var(--green); }
+  .card .row select, .card .row input { min-height: 40px; }
   .card.sel { box-shadow: 0 0 0 2px var(--green) inset; }
   .selbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; background: var(--card); border: 1px solid var(--green); border-radius: 10px; padding: 6px 8px; margin-bottom: 8px; font-size: 13px; }
   .selbar[hidden] { display: none; }
@@ -104,7 +105,10 @@
   .selbar button, .acts button { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 8px; cursor: pointer; font: inherit; }
   .selbar button { padding: 4px 10px; font-size: 12.5px; }
   button.danger { color: #b42318; border-color: #f3b4ae; }
-  button.next { background: var(--green) !important; color: #fff !important; border-color: var(--green) !important; }
+  button.next { background: var(--gbtn) !important; color: #fff !important; border-color: var(--gbtn) !important; }
+  :root { --gbtn: var(--green); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --gbtn: #0f7a50; } }
+  :root[data-theme="dark"] { --gbtn: #0f7a50; }
   .edit { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 6px; margin-top: 8px; }
   .edit input, .row input, .row select { min-width: 0; width: 100%; box-sizing: border-box; }
   .edit label { font-size: 11.5px; color: var(--sub); display: flex; flex-direction: column; }
@@ -173,7 +177,7 @@
   <p class="privacy">🔒 이 기기에만 저장 · 로그인 없음 · 기기 바꿀 땐 백업 내보내기 → 불러오기</p>
   <div class="bar" id="filters"></div>
   <div class="bar">
-    <button id="addToggle" style="background:var(--green);border-color:var(--green);color:#fff;font-weight:bold">➕ 일정 추가</button>
+    <button id="addToggle" style="background:var(--gbtn);border-color:var(--gbtn);color:#fff;font-weight:bold">➕ 일정 추가</button>
     <span class="sp"></span>
     <button id="icsBtn" title="구글·삼성·아이폰 캘린더에 넣는 파일">📆 캘린더로</button>
     <button id="exportBtn">💾 백업 내보내기</button>
@@ -192,14 +196,14 @@
       <label>방문일<input type="date" id="aVisit"></label>
       <label>리뷰 마감일<input type="date" id="aDue"></label>
     </div>
-    <div class="acts"><button id="aSave" style="background:var(--green);color:#fff;border-color:var(--green)">추가</button></div>
+    <div class="acts"><button id="aSave" style="background:var(--gbtn);color:#fff;border-color:var(--gbtn)">추가</button></div>
   </div>
   <div class="layout">
     <div class="panel"><h2>목록 <span class="site">마감이 가까운 순</span></h2>
       <div class="selbar" id="selBar" hidden><label><input type="checkbox" id="selAll"> 전체</label><b id="selN"></b><span class="sp"></span><button id="selDone" type="button">완료로</button><button id="selDel" type="button" class="danger">선택 삭제</button><button id="selX" type="button">해제</button></div>
       <div id="list"></div></div>
     <div class="panel">
-      <div class="cal-head"><button id="prevM">◀</button><b id="calTitle"></b><button id="nextM">▶</button><button id="todayM">오늘</button></div>
+      <div class="cal-head"><button id="prevM" aria-label="이전 달">◀</button><b id="calTitle"></b><button id="nextM" aria-label="다음 달">▶</button><button id="todayM">오늘</button></div>
       <div class="cal" id="cal"></div>
       <div class="day" id="dayBox" hidden></div>
       <p class="hint">📢 발표 · 📍 방문 · ⏰ 리뷰 마감 · 날짜를 누르면 그날 일정</p>
@@ -385,7 +389,7 @@ function renderList() {
         <label>사이트<input data-k="site" list="siteList"></label>
         <label class="full">캠페인 주소<input data-k="url" placeholder="https://"></label>
       </div>
-      <textarea data-k="memo" placeholder="메모 (예약 시간, 미션 등)"></textarea>
+      <textarea data-k="memo" aria-label="메모" placeholder="메모 (예약 시간, 미션 등)"></textarea>
       <div class="acts"><button data-act="next" class="next"${nextStatus(it) ? "" : " hidden"}>→ ${nextStatus(it)}</button><button data-act="edit">✏️ 수정</button><button data-act="del" class="danger">삭제</button></div>`;
     const a = c.querySelector(".ttl");
     a.textContent = it.title || "(이름 없음)";
