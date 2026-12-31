@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>날개말</title>
+<meta name="claude:search" content="날개말은 한국어 사용자를 위한 상황별 동남아 언어 회화 학습 앱이며 첫 코스는 베트남어입니다. 완전 처음이라면 글자와 성조, 숫자, 기초 단어부터 익힙니다. 인사, 카페, 쌀국수집 같은 장면을 골라 대화를 듣고 표현을 익히고 연습과 역할극을 하며, 틀린 문장은 복습으로 다시 나옵니다. 주황색 철새 마스코트 토리가 함께하는 밝은 화면입니다.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Be+Vietnam+Pro:wght@500;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, travel companion
+   IDEA a trip itinerary of real situations: each scene is a stop you can walk into and talk your way through
+   PICTURE the "today's scene" card with a drawn scene (shop front, ramen bowl, signpost) and the mascot beside it
+   COLOUR white ground, tangerine leads (the bird), navy ink, sky blue for the other speaker, green/red for answers
+   TYPE Jua display + Noto Sans KR text + Be Vietnam Pro for the language being learned (class .jp)
+   LAYOUT laptop: header band; left today's scene + scene grid, right goal + reminders; phone stacked. Lessons are a full-screen chat. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121826);--ink:light-dark(#1c2440,#eef2ff);--soft:light-dark(#5f6885,#a3acc8);--or:light-dark(#ff7a1a,#ff8a33);--or2:light-dark(#ffe6d2,#3a2618);--or3:light-dark(#d95f05,#ffb070);--sky:light-dark(#2f8ff5,#5aa8ff);--sky2:light-dark(#e6f1ff,#1a2742);--ok:light-dark(#1fa855,#36c96f);--ok2:light-dark(#dcf7e6,#143524);--bad:light-dark(#e8392f,#ff6159);--bad2:light-dark(#ffe3e1,#3d1a19);--line:light-dark(#e3e7f1,#2a3350);--panel:light-dark(#f6f8fc,#1a2134);--lock:light-dark(#d7dce8,#333c58)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.g{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1080px;margin:0 auto}
+.jp{font-family:"Be Vietnam Pro","Noto Sans KR",sans-serif}
+h1,h2,h3,.disp{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400;letter-spacing:-.01em;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+header{background:var(--or);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 18px);padding-bottom:18px}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 20px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand h1{font-size:clamp(30px,4.6vw,42px);line-height:1.05}
+.brand p{margin:2px 0 0;font-size:14px;opacity:.92}
+.logo{width:62px;height:62px;background:#fff;border-radius:18px;padding:4px;flex:none}
+.stats{display:flex;gap:8px;flex-wrap:wrap}
+.st{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:12px;padding:6px 12px;font:19px Jua,sans-serif;white-space:nowrap;min-height:40px}
+.st svg{width:22px;height:22px}
+.langs{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.lang{border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:999px;padding:7px 14px;font-size:15px;min-height:40px}
+.lang[aria-pressed=true]{background:#fff;color:var(--or3);font-weight:700}
+.lang small{opacity:.8;margin-left:4px;font-size:12px}
+main{padding-block:26px 56px}
+.home{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:860px){.home{grid-template-columns:minmax(0,1fr)}}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-radius:24px;overflow:hidden;background:var(--sky2);border:1px solid var(--line)}
+@media(max-width:560px){.hero{grid-template-columns:minmax(0,1fr)}}
+.hero .art{background:var(--sky);position:relative;min-height:220px}
+.hero .art svg.scene{position:absolute;inset:0;width:100%;height:100%}
+.hero .art .perch{position:absolute;right:10px;bottom:6px;width:86px;height:86px}
+.hero .txt{padding:22px;display:flex;flex-direction:column;gap:10px}
+.tag{display:inline-block;font-size:13px;font-weight:700;color:var(--or3);background:var(--or2);border-radius:999px;padding:2px 10px;align-self:flex-start}
+.hero h2{font-size:34px;line-height:1.05}
+.hero .jt{font-size:18px;color:var(--soft)}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;font-size:13px;color:var(--soft);text-align:center}
+.steps i{display:block;height:8px;border-radius:4px;background:var(--line);margin-bottom:4px}
+.steps i.on{background:var(--or)}
+.sec{font-size:22px;margin:28px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.sc{border:1.5px solid var(--line);background:var(--bg);border-radius:20px;overflow:hidden;text-align:left;padding:0;display:flex;flex-direction:column;box-shadow:0 4px 0 var(--line);transition:transform .1s}
+.sc:hover{transform:translateY(-2px)}
+.sc .art{height:110px;background:var(--panel);position:relative}
+.sc .art svg{position:absolute;inset:0;width:100%;height:100%}
+.sc .b{padding:12px 14px 14px;display:grid;gap:6px}
+.sc b{font:20px Jua,sans-serif}
+.sc .jp{font-size:14px;color:var(--soft)}
+.sc.rec{border-color:var(--or);box-shadow:0 4px 0 var(--or)}
+.side{display:grid;gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px 20px}
+.card h3{font-size:21px;margin-bottom:6px}
+.small{font-size:14px;color:var(--soft)}
+.goal{display:flex;gap:16px;align-items:center}
+.ring{width:96px;height:96px;flex:none}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:14px;text-align:center;font-size:12px;color:var(--soft)}
+.week i{display:block;height:30px;border-radius:9px;background:var(--line);margin-bottom:3px}
+.week i.on{background:var(--or)}
+.week i.today{outline:2px solid var(--sky);outline-offset:1px}
+.btn{border:0;border-radius:16px;padding:13px 18px;min-height:50px;font:19px Jua,"Noto Sans KR",sans-serif;background:var(--or);color:#fff;box-shadow:0 5px 0 var(--or3)}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--or3)}
+.btn:disabled{background:var(--lock);box-shadow:0 5px 0 color-mix(in srgb,var(--lock) 75%,#000);color:var(--soft);cursor:not-allowed}
+.btn.sky{background:var(--sky);box-shadow:0 5px 0 color-mix(in srgb,var(--sky) 70%,#000)}
+.btn.ok{background:var(--ok);box-shadow:0 5px 0 color-mix(in srgb,var(--ok) 70%,#000)}
+.btn.bad{background:var(--bad);box-shadow:0 5px 0 color-mix(in srgb,var(--bad) 70%,#000)}
+.btn.ghost{background:var(--bg);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 0 var(--line)}
+.btn.ok:disabled,.btn.sky:disabled{background:var(--lock);box-shadow:0 5px 0 color-mix(in srgb,var(--lock) 75%,#000);color:var(--soft)}
+.w100{width:100%}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 0}
+.tog{width:54px;height:32px;border-radius:16px;border:0;background:var(--lock);position:relative;flex:none}
+.tog::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.tog[aria-pressed=true]{background:var(--ok)}
+.tog[aria-pressed=true]::after{left:26px}
+input[type=time]{font:16px "Noto Sans KR",sans-serif;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.sched{list-style:none;padding:0;margin:12px 0 14px;display:grid;gap:8px}
+.sched li{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:10px;font-size:14px;align-items:start}
+.sched li b{font:15px Jua,sans-serif;color:var(--or3);white-space:nowrap}
+/* overlay */
+.ov{position:fixed;inset:0;background:var(--bg);z-index:10;display:flex;flex-direction:column}
+.lbar{display:flex;align-items:center;gap:14px;padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-bottom:12px;border-bottom:1px solid var(--line)}
+.x{border:0;background:none;width:44px;height:44px;display:grid;place-items:center;color:var(--soft);flex:none}
+.x svg{width:26px;height:26px}
+.stg{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;font-size:13px;text-align:center;color:var(--soft)}
+.stg i{display:block;height:8px;border-radius:4px;background:var(--line);margin-bottom:3px}
+.stg i.on{background:var(--or)}
+.stg i.cur{background:var(--sky)}
+.stg span.cur{color:var(--ink);font-weight:700}
+.lbody{flex:1;overflow:auto;padding-block:18px 20px}
+.lin{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.prompt{font:clamp(22px,4vw,28px)/1.25 Jua,"Noto Sans KR",sans-serif}
+.who{font-size:13px;color:var(--soft);margin:0 4px 2px}
+.row{display:flex;flex-direction:column;align-items:flex-start;max-width:86%}
+.row.me{align-self:flex-end;align-items:flex-end}
+.row.tori{max-width:100%;flex-direction:row;align-items:flex-end;gap:8px}
+.row.tori .m{width:52px;height:52px;flex:none}
+.bub{border-radius:18px 18px 18px 4px;padding:10px 14px;background:var(--sky2);display:flex;gap:10px;align-items:flex-start;text-align:left;border:0}
+.me .bub{border-radius:18px 18px 4px 18px;background:var(--or2)}
+.tori .bub{background:var(--bad2);font-size:15px}
+.bub .jp{font-size:20px;font-weight:700;line-height:1.4}
+.bub .rom{font-size:13px;color:var(--soft)}
+.bub .ko{font-size:15px;margin-top:2px}
+.mini{border:0;background:var(--sky);color:#fff;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none}
+.me .mini{background:var(--or)}
+.mini svg{width:18px;height:18px}
+.keys{display:grid;gap:12px}
+.key{border:1.5px solid var(--line);border-radius:18px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.key .jp{font-size:24px;font-weight:900}
+.key .rom{font-size:14px;color:var(--soft)}
+.key .ko{font-size:17px;font-weight:700}
+.key .tip{grid-column:1/-1;font-size:14px;color:var(--soft)}
+.spk{border:0;background:var(--sky);color:#fff;width:52px;height:52px;border-radius:14px;display:inline-grid;place-items:center;box-shadow:0 4px 0 color-mix(in srgb,var(--sky) 70%,#000);flex:none}
+.spk svg{width:26px;height:26px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.opts.one{grid-template-columns:minmax(0,1fr)}
+@media(max-width:460px){.opts{grid-template-columns:minmax(0,1fr)}}
+.opt{border:2px solid var(--line);background:var(--bg);border-radius:16px;padding:14px 14px;min-height:58px;font-size:18px;font-weight:700;box-shadow:0 4px 0 var(--line);text-align:center}
+.opts.one .opt{text-align:left}
+.opt[aria-pressed=true]{border-color:var(--sky);background:var(--sky2);box-shadow:0 4px 0 var(--sky)}
+.opt.no{border-color:var(--bad);opacity:.5;box-shadow:none}
+.sent{font-size:24px;font-weight:700;line-height:1.6}
+.blank{display:inline-block;min-width:4em;border-bottom:3px solid var(--or);text-align:center;color:var(--or3)}
+.slots{min-height:64px;border-bottom:2px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;padding:8px 0;align-content:flex-start}
+.bank{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.tile{border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:9px 14px;font-size:20px;font-weight:700;box-shadow:0 3px 0 var(--line)}
+.tile.used{visibility:hidden}
+.lfoot{border-top:2px solid var(--line);padding-block:16px calc(env(safe-area-inset-bottom,0px) + 16px)}
+.lfoot.good{background:var(--ok2);border-color:transparent}
+.lfoot.wrong{background:var(--bad2);border-color:transparent}
+.fin{max-width:640px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.fb b{font:24px Jua,sans-serif;display:block}
+.good .fb{color:var(--ok)}
+.wrong .fb{color:var(--bad)}
+.fb span{font-size:15px;color:var(--ink)}
+.fin .btn{min-width:160px;margin-left:auto}
+.center{text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;padding-top:16px}
+.center .m{width:150px;height:150px}
+.rs{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.rs div{border:2px solid var(--or);border-radius:16px;padding:10px 18px;min-width:120px}
+.rs b{display:block;font:30px Jua,sans-serif;color:var(--or3)}
+.qn{font-size:14px;color:var(--soft)}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translateX(-50%);width:min(380px,calc(100% - 32px));background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:20px;padding:12px 14px;display:flex;gap:12px;z-index:30;box-shadow:0 10px 30px rgba(0,0,0,.18);animation:drop .35s ease-out}
+.toast .m{width:44px;height:44px;flex:none;background:var(--or2);border-radius:12px}
+.toast b{font-size:14px}
+.toast p{margin:2px 0 0;font-size:14px;line-height:1.4}
+@keyframes drop{from{transform:translate(-50%,-30px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.toast{animation:none}.sc{transition:none}}
+.pop{position:fixed;inset:0;z-index:40;background:rgba(10,14,30,.5);display:grid;place-items:center;padding:16px}
+.popin{width:min(440px,100%);background:var(--bg);border:1px solid var(--line);border-radius:22px;padding:20px;display:grid;gap:14px}
+.popin h3{font-size:22px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;min-height:40px;font-size:15px}
+.chip[aria-pressed=true]{border-color:var(--or);background:var(--or2);color:var(--or3);font-weight:700}
+textarea{font:16px/1.5 "Noto Sans KR",sans-serif;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);width:100%;resize:vertical;display:block}
+.rowb{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.rate{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;min-height:50px}
+.rate .chip{font-size:16px}
+.ver{font-size:12px;color:var(--soft);text-align:right}
+.card.rv{background:var(--or2);border-color:var(--or)}
+.key .glyph,.sent.glyph{font-size:44px;line-height:1.15;font-weight:800}
+.two{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script>
+{
+const BIRD_FULL="토리 니아오 찜 펠겔";
+const LV=["입문","기초","초급 회화"];
+/* Course data. In a sentence, a space separates the chunks a learner arranges; "_" joins the syllables of one chunk
+   and is shown and spoken as a space. Lines are only ever appended: a line's position is its id in saved progress. */
+const LANG="vi",LANGNAME="베트남어",VOICE=/^vi/i,BCP="vi-VN";
+const SCENES=[
+ {id:"vi_hi",art:"hi",t:"인사하기",jt:"Chào hỏi",place:"이웃과 마주쳤을 때",lv:0,npc:"이웃",
+  lines:[["n","Xin_chào!","씬 짜오","안녕하세요!"],["m","Xin_chào!","씬 짜오","안녕하세요!"],["n","Bạn có_khỏe_không?","반 꼬 쾌 콩","잘 지내요?"],["m","Tôi khỏe, cảm_ơn.","또이 쾌, 깜 언","잘 지내요, 고마워요."],["n","Cái_này cho bạn.","까이 나이 쪼 반","이거 드릴게요."],["m","Cảm_ơn nhiều!","깜 언 니에우","정말 고마워요!"],["n","Không_có_gì.","콩 꼬 지","천만에요."],["m","Tạm_biệt!","땀 비엣","안녕히 가세요!"]],
+  keys:[["Xin chào","씬 짜오","안녕하세요","아침, 낮, 저녁 구분 없이 써요"],["Cảm ơn","깜 언","감사합니다","nhiều(니에우)를 붙이면 '정말'"],["Không có gì","콩 꼬 지","천만에요",""],["Tạm biệt","땀 비엣","안녕히 가세요","Hẹn gặp lại = 또 만나요"]]},
+ {id:"vi_me",art:"me",t:"자기소개",jt:"Giới thiệu",place:"처음 만난 친구와",lv:0,npc:"란",
+  lines:[["n","Chào bạn. Tôi tên_là Lan.","짜오 반. 또이 뗀 라 란","안녕하세요. 저는 란이에요."],["m","Chào Lan. Tôi tên_là Minsu.","짜오 란. 또이 뗀 라 민수","안녕하세요, 란. 저는 민수예요."],["n","Bạn đến_từ đâu?","반 덴 뜨 더우","어디에서 왔어요?"],["m","Tôi đến_từ Hàn_Quốc.","또이 덴 뜨 한 꾸옥","한국에서 왔어요."],["n","Bạn nói tiếng_Việt giỏi_quá!","반 노이 띠엥 비엣 조이 꽈","베트남어 정말 잘하네요!"],["m","Tôi biết một_chút thôi.","또이 비엣 못 쭛 토이","조금밖에 몰라요."],["n","Rất_vui được gặp bạn.","젓 부이 드억 갑 반","만나서 반가워요."],["m","Tôi cũng rất_vui.","또이 꿍 젓 부이","저도 반가워요."]],
+  keys:[["Tôi tên là ~","또이 뗀 라","제 이름은 ~예요","Tôi = 나, 저"],["~ đến từ đâu?","덴 뜨 더우","어디에서 왔어요?","Hàn Quốc = 한국"],["một chút","못 쭛","조금","칭찬받을 때 겸손하게"],["Rất vui được gặp bạn","젓 부이 드억 갑 반","만나서 반가워요","자기소개 마무리"]]},
+ {id:"vi_cafe",art:"cafe",t:"카페",jt:"Quán cà phê",place:"카페에서 주문하기",lv:1,npc:"점원",
+  lines:[["n","Anh_chị dùng gì ạ?","아인 찌 중 지 아","뭐 드시겠어요?"],["m","Cho tôi một cà_phê_sữa_đá.","쪼 또이 못 까 페 스어 다","아이스 연유커피 한 잔 주세요."],["n","Uống ở_đây hay mang_về ạ?","우옹 어 더이 하이 망 베 아","드시고 가세요, 가져가세요?"],["m","Tôi uống ở_đây.","또이 우옹 어 더이","여기서 마실게요."],["n","Ít đường không ạ?","잇 드엉 콩 아","설탕 적게 할까요?"],["m","Vâng, ít đường.","벙, 잇 드엉","네, 설탕 적게요."],["m","Bao_nhiêu tiền?","바오 니에우 띠엔","얼마예요?"],["n","Ba_mươi nghìn đồng ạ.","바 므어이 응인 동 아","3만 동입니다."]],
+  keys:[["Cho tôi ~","쪼 또이","~ 주세요","주문의 기본"],["Bao nhiêu tiền?","바오 니에우 띠엔","얼마예요?",""],["ở đây / mang về","어 더이 / 망 베","여기서 / 포장",""],["Vâng","벙","네","남부에서는 Dạ(야). 문장 끝 ạ(아)는 공손한 말투"]]},
+ {id:"vi_food",art:"food",t:"식당",jt:"Quán phở",place:"쌀국수집에서 주문하기",lv:1,npc:"점원",
+  lines:[["n","Mấy người ạ?","머이 응어이 아","몇 분이세요?"],["m","Hai người.","하이 응어이","두 명이요."],["n","Anh_chị gọi món gì ạ?","아인 찌 고이 몬 지 아","어떤 음식 주문하시겠어요?"],["m","Cho tôi hai bát phở_bò.","쪼 또이 하이 밧 퍼 보","소고기 쌀국수 두 그릇 주세요."],["m","Không cho rau_mùi nhé.","콩 쪼 자우 무이 녜","고수는 빼 주세요."],["n","Vâng. Uống gì không ạ?","벙. 우옹 지 콩 아","네. 음료는요?"],["m","Cho tôi nước_lọc.","쪼 또이 느억 록","생수 주세요."],["m","Em_ơi, tính_tiền!","엠 어이, 띤 띠엔","저기요, 계산이요!"]],
+  keys:[["Cho tôi ~","쪼 또이","~ 주세요","hai bát = 두 그릇"],["Không cho ~","콩 쪼","~은 빼 주세요","rau mùi = 고수 (남부에서는 ngò)"],["Em ơi","엠 어이","저기요","나보다 어려 보이는 직원을 부를 때"],["Tính tiền","띤 띠엔","계산해 주세요",""]]},
+ {id:"vi_road",art:"road",t:"길 묻기",jt:"Hỏi đường",place:"역을 찾을 때",lv:2,npc:"행인",
+  lines:[["m","Xin_lỗi, nhà_ga ở_đâu ạ?","씬 로이, 냐 가 어 더우 아","실례합니다, 역이 어디예요?"],["n","Đi_thẳng, rồi rẽ_phải.","디 탕, 조이 재 파이","쭉 가서 오른쪽으로 도세요."],["m","Có xa không ạ?","꼬 싸 콩 아","멀어요?"],["n","Không xa. Đi_bộ năm phút.","콩 싸. 디 보 남 풋","안 멀어요. 걸어서 5분이에요."],["m","Cảm_ơn nhiều ạ.","깜 언 니에우 아","정말 감사합니다."],["n","Không_có_gì.","콩 꼬 지","천만에요."]],
+  keys:[["~ ở đâu?","어 더우","~ 어디예요?","nhà ga = 역"],["Đi thẳng","디 탕","쭉 가다",""],["rẽ phải / rẽ trái","재 파이 / 재 짜이","오른쪽으로 / 왼쪽으로 돌다","남부에서는 quẹo"],["Có xa không?","꼬 싸 콩","멀어요?","gần(건) = 가깝다"]]},
+ {id:"vi_hotel",art:"hotel",t:"호텔 체크인",jt:"Khách sạn",place:"프런트에서",lv:2,npc:"직원",
+  lines:[["m","Tôi muốn nhận_phòng.","또이 무온 년 퐁","체크인하고 싶어요."],["n","Cho tôi xem hộ_chiếu ạ.","쪼 또이 쌤 호 찌에우 아","여권 보여 주세요."],["m","Đây ạ. Tôi đã đặt_phòng rồi.","더이 아. 또이 다 닷 퐁 조이","여기요. 예약했어요."],["n","Phòng của anh_chị ở tầng năm.","퐁 꾸어 아인 찌 어 떵 남","방은 5층입니다."],["m","Mật_khẩu wifi là_gì ạ?","멋 커우 와이파이 라 지 아","와이파이 비밀번호가 뭐예요?"],["n","Mật_khẩu ở trên thẻ_phòng ạ.","멋 커우 어 쩬 태 퐁 아","비밀번호는 카드키에 있어요."],["m","Cảm_ơn.","깜 언","감사합니다."]],
+  keys:[["nhận phòng","년 퐁","체크인","trả phòng = 체크아웃"],["đặt phòng","닷 퐁","방을 예약하다",""],["hộ chiếu","호 찌에우","여권",""],["~ là gì?","라 지","~이 뭐예요?",""]]}
+];
+/* Basics for complete beginners: letters, tones, numbers, first words. Item: [shown, sound in Hangul, example word, its sound, meaning, tip].
+   Progress: S.prog[unit id] 0 → 1 (익히기 done) → 2 (연습 done). */
+const UNITS=[
+ {id:"vi_f_v",art:"fv",t:"모음",jt:"Nguyên âm",kind:"letter",items:[
+  ["a","아","ba","바","셋(3)",""],["ă","아(짧게)","ăn","안","먹다","a보다 짧고 빠르게"],["â","어(짧게)","mấy","머이","몇","ơ보다 짧게"],
+  ["e","애","xe","쌔","차","입을 크게 벌려요"],["ê","에","đêm","뎀","밤","e보다 입을 덜 벌려요"],["i / y","이","đi","디","가다",""],
+  ["o","오(크게)","to","또","크다","입을 크게 벌린 오"],["ô","오(동그랗게)","tôi","또이","나, 저","입술을 동그랗게 모은 오"],["ơ","어","cơm","껌","밥",""],
+  ["u","우","mua","무어","사다",""],["ư","으","sữa","스어","우유",""]]},
+ {id:"vi_f_c",art:"fc",t:"자음",jt:"Phụ âm",kind:"letter",items:[
+  ["đ","ㄷ","đường","드엉","길, 설탕","줄 그은 đ가 우리말 ㄷ"],["d","ㅈ","da","자","피부","북부 발음. 남부는 이응(야)"],["gi","ㅈ","gì","지","무엇",""],
+  ["r","ㅈ","rau","자우","채소","북부 발음. 남부는 혀를 굴려요"],["x","ㅆ","xin","씬","부탁하다",""],["s","ㅆ","sáu","싸우","여섯(6)","북부에서는 x와 같은 소리"],
+  ["ch / tr","ㅉ","chào","짜오","안녕","북부에서는 둘이 같은 소리"],["t","ㄸ","tám","땀","여덟(8)","th(ㅌ)와 달리 바람이 없어요"],["th","ㅌ","thịt","팃","고기",""],
+  ["c / k / q","ㄲ","cá","까","생선",""],["kh","ㅋ","khỏe","쾌","건강하다",""],["ph","ㅍ(f)","phở","퍼","쌀국수","윗니로 아랫입술을 살짝 무는 f"],
+  ["nh","ㄴ(냐·녀)","nhà","냐","집",""],["ng / ngh","응","người","응어이","사람","단어 첫머리에서도 응 소리"]]},
+ {id:"vi_f_t",art:"ft",t:"성조 6개",jt:"Thanh điệu",kind:"tone",items:[
+  ["ma","마 →","","","귀신","표시 없음: 평평하게"],["mà","마 ↘","","","그런데","dấu huyền: 낮게 내려가요"],["má","마 ↗","","","볼, 뺨","dấu sắc: 높이 올라가요"],
+  ["mả","마 ↘↗","","","무덤","dấu hỏi: 내려갔다 올라와요"],["mã","마 ↗↗","","","말(馬)","dấu ngã: 목을 살짝 조였다가 확 올려요"],["mạ","마 ↓","","","볏모","dấu nặng: 낮고 짧게 뚝 끊어요"]]},
+ {id:"vi_f_n",art:"fn",t:"숫자 1–10",jt:"Số đếm",kind:"word",items:[
+  ["một","못","","","1, 하나",""],["hai","하이","","","2, 둘",""],["ba","바","","","3, 셋",""],["bốn","본","","","4, 넷",""],["năm","남","","","5, 다섯","'해, 년'이라는 뜻도 있어요"],
+  ["sáu","싸우","","","6, 여섯",""],["bảy","바이","","","7, 일곱",""],["tám","땀","","","8, 여덟",""],["chín","찐","","","9, 아홉",""],["mười","므어이","","","10, 열",""]]},
+ {id:"vi_f_p",art:"fp",t:"사람과 대답",jt:"Người và trả lời",kind:"word",items:[
+  ["tôi","또이","","","나, 저","가장 무난한 '나'"],["bạn","반","","","너, 친구","또래끼리"],["anh","아인","","","형, 오빠","나보다 조금 위인 남자를 부를 때"],
+  ["chị","찌","","","누나, 언니","나보다 조금 위인 여자를 부를 때"],["em","엠","","","동생","나보다 어린 사람"],["có","꼬","","","있다, 네",""],
+  ["không","콩","","","아니요, 없다","문장 끝에 붙으면 질문이 돼요"],["vâng","벙","","","네(공손)","남부에서는 dạ"]]},
+ {id:"vi_f_f",art:"ff",t:"먹고 마시기",jt:"Ăn uống",kind:"word",items:[
+  ["ăn","안","","","먹다",""],["uống","우옹","","","마시다",""],["nước","느억","","","물",""],["cơm","껌","","","밥",""],
+  ["cà phê","까 페","","","커피",""],["trà","짜","","","차(茶)",""],["ngon","응온","","","맛있다","Ngon quá! = 정말 맛있어요!"],["bao nhiêu","바오 니에우","","","얼마",""]]}
+];
+const USTG=["익히기","연습"];
+const TEST=[
+ {q:"베트남어를 얼마나 해 봤어요?",o:["완전 처음이에요","인사말 조금 알아요","간단한 대화는 돼요"],self:true},
+ {q:"「Cảm ơn」은 무슨 뜻일까요?",o:["고마워요","안녕하세요","미안해요","맛있어요"],a:0},
+ {q:"듣고 맞는 말을 고르세요",say:"Xin chào",o:["Xin chào","Tạm biệt","Cảm ơn","Xin lỗi"],a:0,jp:1},
+ {q:"점원: 「Uống ở đây hay mang về ạ?」 뭐라고 답할까요?",o:["Tôi uống ở đây.","Tôi tên là Minsu.","Tạm biệt."],a:0,jp:1},
+ {q:"「Cho tôi hai bát phở」는?",o:["쌀국수 두 그릇 주세요","쌀국수 한 그릇 주세요","쌀국수가 맛있어요","쌀국수 어디 있어요?"],a:0},
+ {q:"「Nhà ga ở đâu?」는?",o:["역이 어디예요?","역이 멀어요?","역에 가요","역 근처예요"],a:0}
+];
+const GOAL=10;
+const show=t=>String(t).replace(/_/g," ");
+const esc=s=>show(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const key=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const today=()=>key(new Date());
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const strip=t=>t.replace(/[。、？！?!.,]+$/,"");
+const toks=l=>l.split(" ");
+let S={lang:LANG,level:null,said:0,days:{},prog:{},rem:{on:true,time:"20:00"},rom:true,it:{},upd:0};
+let L=null,T=null,paused={};
+const save=()=>{S.upd=Date.now();try{localStorage.setItem("nalgae2",JSON.stringify(S))}catch(e){}pushState()};
+const load=d=>{try{const r=localStorage.getItem("nalgae2");if(r)Object.assign(S,JSON.parse(r))}catch(e){}if(d&&d.days)Object.assign(S,d)};
+const streak=()=>{let n=0;const d=new Date();if(!S.days[today()])d.setDate(d.getDate()-1);while(S.days[key(d)]){n++;d.setDate(d.getDate()-1)}return n};
+const said=()=>{S.said++;S.days[today()]=(S.days[today()]||0)+1};
+
+/* ---- closed loop -------------------------------------------------------
+   Every visit writes one document to sessions/<uid>/s/<SID> (what was opened, answered, quit)
+   and feedback goes to feedback/<uid>/f. Each person writes only their own; the owner reads all. The weekly review reads both
+   (see loop/LOOP.md in the project files) and the findings become the next version.
+   Progress itself is private per person: data/users/<id>/state. */
+const APPV="0.6.1";
+const norm=()=>{S.it=S.it||{};if(S.lang!==LANG){S.lang=LANG;S.level=null}};
+const SID=today().replace(/-/g,"")+"-"+Math.random().toString(36).slice(2,8);
+const T0=Date.now();
+let DB=null,UID=null,TTS=null,EV=[],evDirty=false,evBusy=false,evOff=false,evTimer=0,stBusy=false,stTimer=0,remoteOK=false,FBQ=[],fbBusy=false,POPCTX=null,noVoiceTold=false;
+try{FBQ=JSON.parse(localStorage.getItem("nalgae_fb")||"[]")}catch(e){}
+/* Android app shell: window.NalgaeNative exists only inside the app (android/ in the project files).
+   It owns the ad banner, the one-time "remove ads" purchase and the device voice; the page only asks and listens. */
+const NV=window.NalgaeNative||null;
+let ADFREE=false;try{ADFREE=!!(NV&&NV.adFree())}catch(e){}
+const nv=(f,...a)=>{try{return NV?NV[f](...a):undefined}catch(e){}};
+const adPrice=()=>nv("price")||"5,000원";
+const dev=()=>matchMedia("(max-width:700px)").matches?"phone":"desktop";
+const jaVoice=()=>{try{return speechSynthesis.getVoices().find(v=>VOICE.test(v.lang))||null}catch(e){return null}};
+const audioMode=()=>NV?"native":jaVoice()?"browser":TTS?"claude":"none";
+function ev(k,d){if(EV.length>=500)return;EV.push({t:Math.round((Date.now()-T0)/1000),k,...(d||{})});evDirty=true;clearTimeout(evTimer);evTimer=setTimeout(flushEv,4000)}
+async function flushEv(){
+ if(!DB||!UID||evBusy||evOff||!evDirty)return;evBusy=true;evDirty=false;
+ try{await DB.doc("sessions/"+UID+"/s/"+SID).set({v:APPV,day:today(),start:T0,dur:Math.round((Date.now()-T0)/1000),dev:dev(),lang:LANG,audio:audioMode(),level:S.level,streak:streak(),n:EV.length,ev:EV.slice()})}
+ catch(e){if(e&&e.code==="unavailable")evDirty=true;else evOff=true}
+ evBusy=false;if(evDirty&&!evOff){clearTimeout(evTimer);evTimer=setTimeout(flushEv,8000)}}
+function pushState(){
+ if(!DB||!UID||!remoteOK)return;clearTimeout(stTimer);
+ stTimer=setTimeout(async()=>{if(stBusy)return pushState();stBusy=true;try{await DB.doc("data/users/"+UID+"/state").set(JSON.parse(JSON.stringify(S)))}catch(e){}stBusy=false},1500)}
+function fb(d){FBQ.push({ts:Date.now(),day:today(),v:APPV,sid:SID,dev:dev(),...d});ev("fb",{kind:d.kind});keepFb();flushFb()}
+const keepFb=()=>{try{localStorage.setItem("nalgae_fb",JSON.stringify(FBQ.slice(-50)))}catch(e){}};
+async function flushFb(){if(!DB||!UID||fbBusy)return;fbBusy=true;while(FBQ.length){try{await DB.collection("feedback/"+UID+"/f").add(FBQ[0])}catch(e){break}FBQ.shift();keepFb()}fbBusy=false}
+async function connect(){
+ const use=n=>{try{return window.claude&&window.claude.use?window.claude.use(n).catch(()=>null):Promise.resolve(null)}catch(e){return Promise.resolve(null)}};
+ use("tts").then(t=>{TTS=t});
+ const [db,user]=await Promise.all([use("db"),use("user")]);
+ DB=db;if(!DB)return;
+ try{UID=user?await user.id():null}catch(e){}
+ if(UID){try{
+  const snap=await DB.doc("data/users/"+UID+"/state").get(),d=snap.exists?snap.data():null;
+  if(d&&(d.upd||0)>(S.upd||0)){Object.assign(S,JSON.parse(JSON.stringify(d)));norm();try{localStorage.setItem("nalgae2",JSON.stringify(S))}catch(e){}
+   if(!L&&!document.querySelector(".pop")&&(!T||T.i===0)&&S.level!=null){T=null;home()}}
+  remoteOK=snap.exists||!(snap.metadata&&snap.metadata.fromCache);
+  if(remoteOK&&(!d||(S.upd||0)>(d.upd||0))&&S.level!=null)pushState();
+ }catch(e){}}
+ if(!UID)return;
+ try{await DB.doc("sessions/"+UID).set({last:today(),v:APPV})}catch(e){}
+ flushEv();flushFb()}
+document.addEventListener("visibilitychange",()=>{if(document.hidden){evDirty=EV.length>0;flushEv()}});
+
+/* audio: the device's own voice for the language when it has one, otherwise the tts capability */
+const clean=t=>show(t).replace(/[~〜]/g,"").trim();
+const say=t=>sayAll([t]);
+function sayAll(ls,again){
+ ls=ls.map(clean).filter(Boolean);if(!ls.length)return;cutBoo();
+ if(NV){nv("speak",JSON.stringify(ls),BCP,.8);return}
+ const v=jaVoice();
+ if(!v&&TTS){TTS.speak(ls.map(text=>({text,language:LANG,voice:"rounded",rate:.8}))).catch(e=>{const c=e&&e.code;if(c==="rate_limited"&&!again){setTimeout(()=>sayAll(ls,true),1500);return}if(c&&!/viewer_stopped|busy/.test(c))ev("audio_err",{c:String(c)})});return}
+ try{speechSynthesis.cancel();ls.forEach(l=>{const u=new SpeechSynthesisUtterance(l);u.lang=BCP;if(v)u.voice=v;u.rate=.8;speechSynthesis.speak(u)})}catch(e){}
+ if(!v&&!noVoiceTold){let n=0;try{n=speechSynthesis.getVoices().length}catch(e){}if(n){noVoiceTold=true;ev("audio_none");setTimeout(()=>toast("소리가 안 날 수 있어요",`이 기기에는 ${LANGNAME} 음성이 없어요.`),0)}}}
+try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{}}catch(e){}
+
+/* wrong-answer sound: soft G4 → E4 mallet, 0.36 s (Gemini candidate 6, reviewed). Speech and this sound never overlap: each one stops the other */
+const hush=()=>{try{speechSynthesis.cancel()}catch(e){}try{TTS&&TTS.stop()}catch(e){}nv("stopSpeak")};
+let AC=null,BOO=null;
+const cutBoo=()=>{if(BOO){BOO.gain.setTargetAtTime(0,AC.currentTime,.008);BOO=null}};
+function boo(){
+ const t=AC.currentTime+.01,m=AC.createGain(),f=AC.createBiquadFilter();cutBoo();BOO=m;
+ m.gain.value=.3;f.type="lowpass";f.frequency.value=1200;m.connect(f);f.connect(AC.destination);
+ [[392,0,.16],[329.63,.12,.24]].forEach(([hz,at,d])=>{
+  const a=t+at,z=a+d,o=AC.createOscillator(),h=AC.createOscillator(),hg=AC.createGain(),g=AC.createGain();
+  o.frequency.setValueAtTime(hz,a);o.frequency.exponentialRampToValueAtTime(hz*.96,z);
+  h.type="triangle";h.frequency.value=hz*2;hg.gain.value=.08;
+  g.gain.setValueAtTime(.0001,a);g.gain.linearRampToValueAtTime(1,a+.014);g.gain.exponentialRampToValueAtTime(.0001,z);
+  o.connect(g);h.connect(hg);hg.connect(g);g.connect(m);
+  [o,h].forEach(x=>{x.start(a);x.stop(z+.01)})})}
+function wrongSfx(){hush();const t0=Date.now();
+ try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+  if(AC.state==="running")boo();else AC.resume().then(()=>{if(Date.now()-t0<400)boo()}).catch(()=>{})}catch(e){}}
+
+/* spaced review: every sentence answered gets a box; wrong ones come back the same day */
+const lid=l=>{for(const s of SCENES){const i=s.lines.indexOf(l);if(i>=0)return s.id+":"+i}return null};
+const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return key(d)};
+function grade(l,ok,re){const id=lid(l);if(!id)return;const it=S.it[id]||(S.it[id]={b:0,r:0,w:0,due:today()});
+ if(!ok){it.w++;it.b=0;it.due=today()}else if(re){it.r++;it.due=addDays(1)}else{it.r++;it.b=Math.min(it.b+1,6);it.due=addDays([1,2,4,8,16,30][it.b-1])}}
+const dueLines=()=>Object.entries(S.it||{}).filter(([k,v])=>v.due<=today()).sort((a,b)=>a[1].b-b[1].b||b[1].w-a[1].w).map(([k])=>{const [sid,i]=k.split(":"),s=SCENES.find(x=>x.id===sid);return s&&s.lines[+i]}).filter(Boolean);
+const allLines=()=>SCENES.flatMap(x=>x.lines);
+const qMean=l=>({k:"mean",l,o:shuf([l[3],...shuf([...new Set(allLines().map(x=>x[3]))].filter(x=>x!==l[3])).slice(0,3)])});
+const qBuild=l=>{const t=toks(l[1]).map(strip),pool=shuf([...new Set(allLines().flatMap(x=>toks(x[1]).map(strip)))]).filter(x=>!t.includes(x));return {k:"build",l,tiles:shuf([...t,...pool.slice(0,2)])}};
+const RV={id:"_rv",t:"복습",jt:"Ôn tập",place:"",npc:"",lines:[],keys:[]};
+const scn=()=>L.rv?RV:L.u?UNITS[L.ui]:SCENES[L.si];
+function review(){const ls=dueLines().slice(0,8);if(!ls.length)return;
+ L={si:-1,rv:true,stage:2,showKo:{},q:0,qs:ls.map((l,i)=>i%2&&toks(l[1]).length>1?qBuild(l):qMean(l)),sel:[],st:null,right:0,wrong:0,pos:0,log:[],first:0,miss:null,t0:Date.now(),qt:Date.now()};
+ ev("rv_start",{n:ls.length});openOv();lesson()}
+function rvDone(){const r=L.right,w=L.wrong,left=dueLines().length;ev("rv_done",{right:r,wrong:w});L=null;save();
+ document.getElementById("app").innerHTML=`<div class="ov"><div class="lbody g"><div class="lin center">${bird()}<h2 style="font-size:34px">복습 완료!</h2>
+ <div class="rs"><div><b>${r}</b>맞힘</div><div><b>${w}</b>다시 볼 문장</div><div><b>${S.days[today()]||0}/${GOAL}</b>오늘</div></div>
+ <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">${left?`<button class="btn" id="rv">한 번 더</button>`:""}<button class="btn ghost" id="home">홈으로</button></div></div></div></div>`}
+
+/* feedback popup */
+const popEsc=e=>{if(e.key==="Escape"&&document.querySelector(".pop")){e.preventDefault();e.stopImmediatePropagation();closePop()}};
+function closePop(){document.querySelectorAll(".pop").forEach(x=>x.remove());window.removeEventListener("keydown",popEsc,true)}
+function openPop(html){closePop();const d=document.createElement("div");d.className="pop";d.innerHTML=`<div class="popin" role="dialog" aria-modal="true">${html}</div>`;document.body.appendChild(d);
+ window.addEventListener("keydown",popEsc,true);d.addEventListener("click",e=>{if(e.target===d)closePop()});const f=d.querySelector("textarea");if(f)f.focus()}
+const FLAGS=["번역이 이상해요","소리가 안 나요","너무 쉬워요","너무 어려워요","버그 같아요"];
+function flag(){
+ const c={s:scn().id,stage:L.stage};if(L.stage===2&&L.qs&&L.qs[L.q]){c.l=lid(L.qs[L.q].l);c.qk=L.qs[L.q].k}if(L.stage===3)c.l=scn().id+":"+L.pos;if(L.u){delete c.l;delete c.qk;if(L.stage===1&&L.qs&&L.qs[L.q]){c.l=scn().id+":"+L.qs[L.q].i;c.qk=L.qs[L.q].k}}POPCTX=c;
+ openPop(`<h3>문제 알리기</h3><div class="chips">${FLAGS.map(f=>`<button class="chip" data-chip="${esc(f)}" aria-pressed="false">${esc(f)}</button>`).join("")}</div>
+ <textarea id="fbtxt" rows="3" maxlength="1000" aria-label="자세한 내용" placeholder="자세히 (선택)"></textarea>
+ <div class="rowb"><button class="btn ghost" id="popx">닫기</button><button class="btn" id="fbsend">보내기</button></div>`)}
+
+const bird=(mood="")=>`<svg viewBox="0 0 120 120" class="m" aria-hidden="true">
+ <path d="M24 78 L4 96 L22 92 L14 108 L36 88Z" fill="#d95f05"/>
+ <ellipse cx="60" cy="70" rx="38" ry="34" fill="#ff7a1a"/>
+ <ellipse cx="64" cy="82" rx="24" ry="20" fill="#fff4e8"/>
+ <path d="M30 66 Q14 52 22 40 Q38 50 44 66Z" fill="#d95f05"/>
+ <rect x="74" y="54" width="22" height="26" rx="6" fill="#2f8ff5"/><rect x="74" y="60" width="22" height="4" fill="#1d5fb0"/>
+ <circle cx="62" cy="48" r="7" fill="#fff"/><circle cx="64" cy="48" r="${mood==="sad"?3:4}" fill="#1c2440"/>
+ <path d="M70 54 L86 58 L70 62Z" fill="#ffc21a"/>
+ <path d="M52 28 Q58 14 66 24 Q70 14 76 26" fill="none" stroke="#d95f05" stroke-width="4" stroke-linecap="round"/>
+ ${mood==="sad"?'<path d="M55 38 L68 42" stroke="#1c2440" stroke-width="3" stroke-linecap="round"/>':'<circle cx="52" cy="58" r="4" fill="#ff9e9e" opacity=".7"/>'}
+ <path d="M50 102 v10 M66 102 v10" stroke="#ffc21a" stroke-width="4" stroke-linecap="round"/>
+</svg>`;
+const UART=(bg,fg,t)=>`<rect width="240" height="140" fill="${bg}"/><text x="120" y="88" font-size="50" font-weight="800" text-anchor="middle" fill="${fg}" font-family="Be Vietnam Pro">${t}</text>`;
+const ART={
+ fv:UART("#ffe6d2","#d95f05","ă â ơ"),fc:UART("#e6f1ff","#2f8ff5","đ kh"),ft:UART("#e6e0ff","#5b4bd1","má mà"),fn:UART("#dcf7e6","#1fa855","1 2 3"),fp:UART("#ffd6e0","#e8392f","tôi"),ff:UART("#ffe9c7","#8a5a2b","ăn"),
+ hi:`<rect width="240" height="140" fill="#bfe0ff"/><rect y="104" width="240" height="36" fill="#8fc98a"/><rect x="26" y="20" width="110" height="46" rx="16" fill="#fff"/><path d="M50 66 l-8 16 22-16z" fill="#fff"/><text x="81" y="50" font-size="17" font-weight="700" text-anchor="middle" fill="#1c2440" font-family="Be Vietnam Pro">Xin chào</text><rect x="120" y="54" width="96" height="40" rx="14" fill="#ff7a1a"/><path d="M190 94 l10 14 -22-14z" fill="#ff7a1a"/><text x="168" y="80" font-size="17" font-weight="700" text-anchor="middle" fill="#fff" font-family="Be Vietnam Pro">Chào!</text>`,
+ me:`<rect width="240" height="140" fill="#ffd6e0"/><rect x="52" y="22" width="136" height="96" rx="12" fill="#fff"/><rect x="52" y="22" width="136" height="30" rx="12" fill="#e8392f"/><rect x="52" y="40" width="136" height="12" fill="#e8392f"/><text x="120" y="43" font-size="14" font-weight="700" text-anchor="middle" fill="#fff" font-family="Be Vietnam Pro">Xin chào</text><text x="120" y="92" font-size="26" font-weight="900" text-anchor="middle" fill="#1c2440" font-family="Be Vietnam Pro">Minsu</text>`,
+ cafe:`<rect width="240" height="140" fill="#ffe9c7"/><rect y="114" width="240" height="26" fill="#c98a4b"/><rect x="20" y="24" width="74" height="34" rx="8" fill="#1fa855"/><text x="57" y="46" font-size="13" font-weight="800" text-anchor="middle" fill="#fff" font-family="Be Vietnam Pro">CÀ PHÊ</text><path d="M150 12 L138 60" stroke="#e8392f" stroke-width="5" stroke-linecap="round"/><path d="M104 40 H170 L162 118 H112Z" fill="#fff"/><path d="M106.5 64 H167.5 L164.5 92 H109.5Z" fill="#6b3f1d"/><path d="M109.5 92 H164.5 L162 118 H112Z" fill="#f5dfb8"/><rect x="118" y="48" width="16" height="16" rx="3" fill="#dff1ff" stroke="#9cc7ea" stroke-width="2" transform="rotate(-10 126 56)"/><rect x="142" y="52" width="16" height="16" rx="3" fill="#dff1ff" stroke="#9cc7ea" stroke-width="2" transform="rotate(12 150 60)"/><path d="M104 40 H170 L162 118 H112Z" fill="none" stroke="#b8c4d8" stroke-width="2.5"/>`,
+ food:`<rect width="240" height="140" fill="#ffe9c7"/><path d="M150 10 L120 70 M170 14 L130 72" stroke="#8a5a2b" stroke-width="5" stroke-linecap="round"/><path d="M60 70 H180 Q176 126 120 126 Q64 126 60 70Z" fill="#e8392f"/><ellipse cx="120" cy="70" rx="60" ry="10" fill="#f7d38a"/><circle cx="100" cy="68" r="8" fill="#fff"/><circle cx="100" cy="68" r="4" fill="#ffc21a"/><path d="M128 66 h22" stroke="#1fa855" stroke-width="5" stroke-linecap="round"/><path d="M60 84 Q120 92 180 84" stroke="#fff" stroke-width="3" fill="none" opacity=".6"/>`,
+ road:`<rect width="240" height="140" fill="#d8f0d0"/><path d="M90 140 L112 60 H128 L150 140Z" fill="#c9c2b4"/><rect x="164" y="30" width="6" height="96" fill="#5f6885"/><path d="M128 36 h70 l12 10 -12 10 h-70z" fill="#2f8ff5"/><text x="162" y="51" font-size="13" font-weight="700" text-anchor="middle" fill="#fff" font-family="Be Vietnam Pro">Ga →</text><circle cx="52" cy="70" r="26" fill="#8fc98a"/><rect x="49" y="90" width="6" height="30" fill="#8a5a2b"/>`,
+ hotel:`<rect width="240" height="140" fill="#e6e0ff"/><rect x="60" y="16" width="120" height="124" fill="#fff"/><g fill="#bfe0ff">${[0,1,2].map(r=>[0,1,2].map(c=>`<rect x="${76+c*32}" y="${30+r*26}" width="22" height="16"/>`).join("")).join("")}</g><rect x="104" y="112" width="32" height="28" fill="#ff7a1a"/><text x="120" y="12" font-size="12" font-weight="900" text-anchor="middle" fill="#1c2440" font-family="Be Vietnam Pro">HOTEL</text>`
+};
+const art=(id,cls="")=>{const s=SCENES.find(x=>x.id===id)||UNITS.find(x=>x.id===id);return `<svg class="${cls}" viewBox="0 0 240 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ART[s?s.art:id]||""}</svg>`};
+const I={fire:'<svg viewBox="0 0 24 24"><path fill="#ffd34d" d="M12 2s5 4.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z"/></svg>',
+ chat:'<svg viewBox="0 0 24 24"><path fill="#fff" d="M4 4h16v11H9l-5 4z"/></svg>',
+ spk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
+ flag:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 5h12l-2.5 4L17 13H5"/></svg>',
+ x:'<svg viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>'};
+const LANGS=[["vi","Tiếng Việt"],["th","ภาษาไทย"],["id","Bahasa Indonesia"],["tl","Filipino"]];
+const STG=["대화","표현","연습","역할극"];
+const rec=()=>{const lv=S.level??0;const i=SCENES.findIndex(s=>s.lv>=lv&&(S.prog[s.id]||0)<4);return i<0?SCENES.findIndex(s=>(S.prog[s.id]||0)<4)<0?0:SCENES.findIndex(s=>(S.prog[s.id]||0)<4):i};
+const REM=n=>[["설정 시간","토리가 카페 앞에서 기다려요. 대화 한 장면, 5분이면 끝나요!"],["+2시간",n?`연속 ${n}일 기록이 오늘 밤 12시에 끊겨요. 딱 한 장면만!`:"오늘 한 장면이면 연속 1일째가 시작돼요."],["다음 날","토리가 혼자 Xin chào 연습 중이에요… 같이 해요."],["2일째",`${BIRD_FULL}가 정식으로 요청합니다. 돌아와 주세요.`],["3일째","쌀국수집 점원이 아직 주문을 기다리고 있어요. Cho tôi 기억나요?"],["5일째","3분짜리 짧은 대화를 준비했어요. 인사만 하고 가도 돼요."],["그 뒤 매일","토리는 포기하지 않아요. 오늘도 한 장면 어때요?"]];
+
+function home(){
+ nv("screen","home");
+ const t=S.days[today()]||0,p=Math.min(t/GOAL,1),C=2*Math.PI*40,r=rec(),sc=SCENES[r],pg=S.prog[sc.id]||0;
+ const fu=UNITS.findIndex(u=>(S.prog[u.id]||0)<2),basics=(S.level??0)===0&&fu>=0,uu=UNITS[fu];
+ const ugrid=`<h3 class="sec">글자와 소리</h3><div class="grid">${UNITS.map((u,i)=>{const g=S.prog[u.id]||0;return `<button class="sc${basics&&i===fu?" rec":""}" data-unit="${i}"><div class="art">${art(u.id)}</div><div class="b"><b>${esc(u.t)}</b><span class="jp">${esc(u.jt)} · 입문</span><div class="steps two">${USTG.map((x,k)=>`<div><i class="${k<g?"on":""}"></i></div>`).join("")}</div></div></button>`}).join("")}</div>`;
+ const wk=[];const d=new Date();d.setDate(d.getDate()-6);for(let i=0;i<7;i++){wk.push(`<div><i class="${S.days[key(d)]?"on":""}${i===6?" today":""}"></i>${"일월화수목금토"[d.getDay()]}</div>`);d.setDate(d.getDate()+1)}
+ const pending=!S.days[today()];
+ document.getElementById("app").innerHTML=`
+ <header class="g"><div class="wrap"><div class="top"><div class="brand"><div class="logo">${bird()}</div><div><h1>날개말</h1><p>${esc(BIRD_FULL)}(토리)와 떠나는 상황별 회화 여행</p></div></div>
+  <div class="stats"><span class="st" title="연속 학습">${I.fire}${streak()}일</span><span class="st" title="말해 본 문장">${I.chat}${S.said}문장</span><button class="st" id="retest" title="레벨 테스트 다시 하기">${LV[S.level??0]}</button></div></div>
+  <div class="langs">${LANGS.map(([k,n])=>`<button class="lang" data-lang="${k}" aria-pressed="${k===S.lang}">${n}${k===LANG?"":"<small>준비 중</small>"}</button>`).join("")}</div></div></header>
+ <main class="g"><div class="wrap home">
+  <section>
+   ${basics?`<div class="hero"><div class="art">${art(uu.id,"scene")}<div class="perch">${bird()}</div></div>
+    <div class="txt"><span class="tag">기초 다지기 · ${fu+1}/${UNITS.length}</span><h2>${esc(uu.t)}</h2><div class="jt jp">${esc(uu.jt)}</div>
+     <div class="steps two">${USTG.map((s,i)=>`<div><i class="${i<(S.prog[uu.id]||0)?"on":""}"></i>${s}</div>`).join("")}</div>
+     <button class="btn" data-unit="${fu}">${S.prog[uu.id]?"이어서 하기":"시작하기"}</button></div></div>`:`<div class="hero"><div class="art">${art(sc.id,"scene")}<div class="perch">${bird()}</div></div>
+    <div class="txt"><span class="tag">오늘의 장면 · ${LV[sc.lv]}</span><h2>${esc(sc.t)}</h2><div class="jt jp">${esc(sc.jt)} · ${esc(sc.place)}</div>
+     <div class="steps">${STG.map((s,i)=>`<div><i class="${i<pg?"on":""}"></i>${s}</div>`).join("")}</div>
+     <button class="btn" data-go="${r}">${pg?"이어서 하기":"대화 시작"}</button></div></div>`}
+   ${(S.level??0)===0?ugrid:""}
+   <h3 class="sec">모든 장면</h3>
+   <div class="grid">${SCENES.map((s,i)=>{const g=S.prog[s.id]||0;return `<button class="sc${!basics&&i===r?" rec":""}" data-go="${i}"><div class="art">${art(s.id)}</div><div class="b"><b>${esc(s.t)}</b><span class="jp">${esc(s.jt)} · ${LV[s.lv]}</span><div class="steps">${STG.map((x,k)=>`<div><i class="${k<g?"on":""}"></i></div>`).join("")}</div></div></button>`}).join("")}</div>
+   ${(S.level??0)===0?"":ugrid}
+  </section>
+  <aside class="side">
+   ${dueLines().length?`<div class="card rv"><h3>복습할 문장 ${dueLines().length}개</h3><button class="btn w100" id="rv" style="margin-top:8px">복습 시작</button></div>`:""}
+   <div class="card"><h3>오늘의 목표</h3><div class="goal"><svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="var(--line)" stroke-width="12"/><circle cx="50" cy="50" r="40" fill="none" stroke="var(--or)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C*p} ${C}" transform="rotate(-90 50 50)"/><text x="50" y="56" text-anchor="middle" font-size="19" fill="var(--ink)" font-family="Jua">${Math.min(t,GOAL)}/${GOAL}</text></svg>
+    <div><b>${t>=GOAL?"오늘 목표 달성!":pending?"오늘 아직 안 했어요":`${GOAL-t}문장 더 말하면 달성`}</b><br><span class="small">하루 ${GOAL}문장 말하기</span></div></div>
+    <div class="week">${wk.join("")}</div></div>
+   <div class="card"><h3>토리의 알림</h3>
+    <div class="sw"><span>알림 받기</span><button class="tog" id="rtog" aria-pressed="${S.rem.on}" aria-label="알림 받기"></button></div>
+    <div class="sw"><label for="rtime">매일 알림 시간</label><input type="time" id="rtime" value="${esc(S.rem.time)}"></div>
+    <ul class="sched">${REM(streak()).map(([w,m])=>`<li><b>${w}</b><span>${esc(m)}</span></li>`).join("")}</ul>
+    <button class="btn ghost w100" id="preview">알림 미리보기</button></div>
+   <div class="card"><h3>토리에게 한마디</h3>
+    <textarea id="note" rows="3" maxlength="1000" aria-label="토리에게 한마디" placeholder="불편한 점, 넣고 싶은 장면"></textarea>
+    <button class="btn ghost w100" id="notesend" style="margin-top:12px">보내기</button></div>
+   ${NV?`<div class="card"><h3>광고 제거</h3>${ADFREE?`<p class="small" style="margin:6px 0 0">구매 완료</p>`:`<button class="btn w100" id="adbuy" style="margin-top:8px">${esc(adPrice())} · 영구 구매</button>`}</div>`:""}
+   <div class="ver">날개말 v${APPV}</div>
+  </aside></div></main>`;
+}
+
+/* overlays: ESC closes the top one */
+const onEsc=e=>{if(document.querySelector(".pop"))return;if(e.key==="Escape"&&document.querySelector(".ov")){e.preventDefault();e.stopPropagation();closeOv()}};
+function openOv(){nv("screen","lesson");window.removeEventListener("keydown",onEsc,true);window.addEventListener("keydown",onEsc,true)}
+function closeOv(){window.removeEventListener("keydown",onEsc,true);closePop();hush();if(L){ev("quit",{s:scn().id,stage:L.stage,q:L.q,pos:L.pos});if(!L.rv)paused[L.u?"u"+L.ui:L.si]=L}L=null;if(T)ev("test_quit",{i:T.i});if(T&&S.level==null){T=null;S.level=0;save()}T=null;home()}
+
+function test(){
+ if(!T)T={i:0,self:0,right:0,sel:null,ord:TEST.map(q=>{const o=q.o.map((_,i)=>i);return q.self?o:shuf(o)})};openOv();
+ const q=TEST[T.i];
+ if(T.i>=TEST.length){
+  const sc=T.self+T.right,lv=sc<=2?0:sc<=4?1:2;S.level=lv;save();ev("test",{lv,right:T.right,self:T.self});const r=rec(),fu=UNITS.findIndex(u=>(S.prog[u.id]||0)<2),bu=lv===0&&fu>=0,first=bu?UNITS[fu].t:SCENES[r].t,go=bu?`data-unit="${fu}"`:`data-go="${r}"`;
+  document.getElementById("app").innerHTML=`<div class="ov"><div class="lbody g"><div class="lin center">${bird()}<h2 style="font-size:34px">레벨: ${LV[lv]}</h2><p class="small" style="margin:0">${["글자와 소리, 기초 단어부터 차근차근 시작해요.","기본 인사는 건너뛰고 가게에서 쓰는 말부터 해요.","여행에서 바로 쓰는 대화로 시작해요."][lv]}</p>
+   <div class="rs"><div><b>${T.right}/${TEST.length-1}</b>정답</div><div><b class="jp" style="font-size:22px">${esc(first)}</b>${bu?"첫 단원":"첫 장면"}</div></div>
+   <button class="btn" ${go}>${esc(first)} 시작</button><button class="btn ghost" id="home">홈으로</button></div></div></div>`;T=null;return}
+ document.getElementById("app").innerHTML=`<div class="ov"><div class="lbar g"><button class="x" id="quit" aria-label="닫기">${I.x}</button><div style="flex:1"><b class="disp" style="font-size:20px">레벨 테스트</b> <span class="qn">${T.i+1} / ${TEST.length}</span></div></div>
+ <div class="lbody g"><div class="lin"><p class="prompt">${esc(q.q)}</p>${q.say?`<button class="spk" data-say="${esc(q.say)}" aria-label="듣기">${I.spk}</button>`:""}
+ <div class="opts${q.o.length===3?" one":""}">${T.ord[T.i].map((oi,k)=>[q.o[oi],k]).map(([o,k])=>`<button class="opt${q.jp?" jp":""}" data-t="${k}" aria-pressed="${T.sel===k}">${esc(o)}</button>`).join("")}</div>
+ ${q.self?"":`<button class="btn ghost" data-t="-1" style="align-self:flex-start">잘 모르겠어요</button>`}</div></div>
+ <div class="lfoot g"><div class="fin"><span></span><button class="btn ok" id="tnext" ${T.sel==null?"disabled":""}>다음</button></div></div></div>`;
+ if(q.say&&T.sel==null)say(q.say);
+}
+
+function genPractice(s){
+ const me=s.lines.filter(l=>l[0]==="m"),npc=s.lines.filter(l=>l[0]==="n");
+ const all=SCENES.flatMap(x=>x.lines);
+ const pool=shuf([...new Set(all.flatMap(l=>toks(l[1]).map(strip)))]);
+ const qs=[];
+ shuf(npc).slice(0,2).forEach(l=>qs.push({k:"mean",l,o:shuf([l[3],...shuf(all.filter(x=>x[3]!==l[3]).map(x=>x[3])).filter((v,i,a)=>a.indexOf(v)===i).slice(0,3)])}));
+ me.forEach((l,i)=>{const t=toks(l[1]);if(t.length<2){qs.push({k:"mean",l,o:shuf([l[3],...shuf(all.filter(x=>x[3]!==l[3]).map(x=>x[3])).slice(0,3)])});return}
+  if(i%2===0){let b=0;t.forEach((x,j)=>{if(strip(x).length>strip(t[b]).length)b=j});const core=strip(t[b]);qs.push({k:"blank",l,b,core,o:shuf([core,...pool.filter(x=>x!==core).slice(i*3,i*3+3)])})}
+  else qs.push({k:"build",l,tiles:shuf([...t.map(strip),...pool.filter(x=>!t.map(strip).includes(x)).slice(0,2)])})});
+ return qs;
+}
+function start(i){const s=SCENES[i],re=!!paused[i];if(re){L=paused[i];delete paused[i]}else L={si:i,stage:Math.min(S.prog[s.id]||0,3),showKo:{},q:0,qs:null,sel:[],st:null,right:0,wrong:0,pos:0,log:[],first:0,miss:null,t0:Date.now()};L.qt=Date.now();ev("scene",{s:s.id,stage:L.stage,re:re?1:0});openOv();lesson()}
+const bub=(l,s,k)=>{const m=l[0]==="m";return `<div class="row ${m?"me":""}"><div class="who">${m?"나":esc(s.npc)}</div><div class="bub"><button class="mini" data-say="${esc(l[1])}" aria-label="듣기">${I.spk}</button><div ${k!=null?`data-ko="${k}" style="cursor:pointer"`:""}><div class="jp">${esc(l[1])}</div>${S.rom?`<div class="rom">${esc(l[2])}</div>`:""}${k==null||L.showKo[k]?`<div class="ko">${esc(l[3])}</div>`:""}</div></div></div>`};
+function lesson(){
+ const s=scn();let body="",foot="";
+ if(L.stage===0){
+  body=`<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><p class="prompt" style="margin:0">${esc(s.place)}</p><div style="display:flex;gap:8px"><button class="btn ghost" id="rom" style="min-height:44px;padding:8px 14px">${S.rom?"발음 숨기기":"발음 보기"}</button><button class="btn sky" id="all" style="min-height:44px;padding:8px 14px">전체 듣기</button></div></div>${s.lines.map((l,k)=>bub(l,s,k)).join("")}`;
+  foot=`<span></span><button class="btn" id="adv">표현 익히기</button>`}
+ if(L.stage===1){
+  body=`<p class="prompt">이 장면의 핵심 표현</p><div class="keys">${s.keys.map(k=>`<div class="key"><div><div class="jp">${esc(k[0])}</div><div class="rom">${esc(k[1])}</div></div><button class="spk" data-say="${esc(k[0].replace(/〜/g,""))}" aria-label="듣기">${I.spk}</button><div class="ko">${esc(k[2])}</div>${k[3]?`<div class="tip">${esc(k[3])}</div>`:""}</div>`).join("")}</div>`;
+  foot=`<span></span><button class="btn" id="adv">연습하기</button>`}
+ if(L.stage===2){
+  if(!L.qs)L.qs=genPractice(s);const q=L.qs[L.q];
+  if(q.k==="mean")body=`<p class="prompt">무슨 뜻일까요?</p><div class="bubble" style="display:flex;gap:12px;align-items:center"><button class="spk" data-say="${esc(q.l[1])}">${I.spk}</button><span class="sent jp">${esc(q.l[1])}</span></div><div class="opts">${q.o.map(o=>`<button class="opt" data-pick="${esc(o)}" aria-pressed="${L.sel[0]===o}">${esc(o)}</button>`).join("")}</div>`;
+  if(q.k==="blank"){const t=toks(q.l[1]);body=`<p class="prompt">빈칸에 들어갈 말은?</p><div class="ko" style="font-size:17px">${esc(q.l[3])}</div><div class="sent jp">${t.map((x,j)=>j===q.b?`<span class="blank">${esc(L.sel[0]||"　")}</span>${esc(x.slice(q.core.length))}`:esc(x)).join(" ")}</div><div class="opts">${q.o.map(o=>`<button class="opt jp" data-pick="${esc(o)}" aria-pressed="${L.sel[0]===show(o)}">${esc(o)}</button>`).join("")}</div>`}
+  if(q.k==="build")body=`<p class="prompt">${LANGNAME}로 말해 보세요</p><div class="row tori">${bird()}<div class="bub" style="background:var(--or2);font-size:20px;font-weight:700">${esc(q.l[3])}</div></div><div class="slots jp">${L.sel.map((ti,k)=>`<button class="tile" data-un="${k}">${esc(q.tiles[ti])}</button>`).join("")}</div><div class="bank jp">${q.tiles.map((t,k)=>`<button class="tile ${L.sel.includes(k)?"used":""}" data-tile="${k}">${esc(t)}</button>`).join("")}</div>`;
+  const fb=L.st==="good"?`<div class="fb"><b>좋아요!</b><span class="jp">${esc(q.l[1])}</span></div>`:L.st==="wrong"?`<div class="fb"><b>정답</b><span class="jp">${esc(q.l[1])} · ${esc(q.l[3])}</span></div>`:"<span class='qn'>"+(L.q+1)+" / "+L.qs.length+"</span>";
+  foot=fb+(L.st?`<button class="btn ${L.st==="good"?"ok":"bad"}" id="next">계속</button>`:`<button class="btn ok" id="check" ${L.sel.length?"":"disabled"}>확인</button>`)}
+ if(L.stage===3){
+  while(L.pos<s.lines.length&&s.lines[L.pos][0]==="n"&&!L.log.includes(L.pos)){L.log.push(L.pos);say(s.lines[L.pos][1])}
+  const done=L.pos>=s.lines.length;const cur=!done&&s.lines[L.pos];
+  if(cur&&!L.ro){const others=shuf(SCENES.filter(x=>x!==s).flatMap(x=>x.lines.filter(l=>l[0]==="m"&&l[1]!==cur[1]))).slice(0,2);L.ro=shuf([cur,...others])}
+  body=`<p class="prompt">역할극 · ${esc(s.npc)}와 대화해 보세요</p>${L.log.map(k=>bub(s.lines[k],s,k)).join("")}${L.miss?`<div class="row tori">${bird("sad")}<div class="bub"><span>「<span class="jp">${esc(L.miss[1])}</span>」는 "${esc(L.miss[3])}"라는 뜻이라 여기선 어색해요.</span></div></div>`:""}
+   ${cur?`<div class="opts one">${L.ro.map((o,k)=>`<button class="opt jp${L.bad&&L.bad.includes(k)?" no":""}" data-rp="${k}" ${L.bad&&L.bad.includes(k)?"disabled":""}>${esc(o[1])}</button>`).join("")}</div>`:""}`;
+  foot=done?`<div class="fb" style="color:var(--ok)"><b>대화 성공!</b></div><button class="btn ok" id="finish">완료</button>`:`<span class="qn">내 차례</span><span></span>`}
+ document.getElementById("app").innerHTML=`<div class="ov"><div class="lbar g"><button class="x" id="quit" aria-label="닫기">${I.x}</button>${L.rv?`<div style="flex:1"><b class="disp" style="font-size:20px">복습</b></div>`:`<div class="stg">${STG.map((x,i)=>`<span class="${i===L.stage?"cur":""}"><i class="${i<L.stage?"on":i===L.stage?"cur":""}"></i>${x}</span>`).join("")}</div>`}<button class="x" id="flag" aria-label="문제 알리기" title="문제 알리기">${I.flag}</button></div>
+ <div class="lbody g" id="lb"><div class="lin">${body}</div></div><div class="lfoot g ${L.stage===2&&L.st?L.st:""}"><div class="fin">${foot}</div></div></div>`;
+ if(L.stage===3){const b=document.getElementById("lb");b.scrollTop=b.scrollHeight}
+}
+function mark(st){if(L.rv)return;const id=SCENES[L.si].id;S.prog[id]=Math.max(S.prog[id]||0,st);save()}
+function check(){const q=L.qs[L.q];const ok=q.k==="build"?L.sel.map(k=>q.tiles[k]).join("")===toks(q.l[1]).map(strip).join(""):q.k==="blank"?show(L.sel[0])===show(q.core):L.sel[0]===q.l[3];
+ L.st=ok?"good":"wrong";grade(q.l,ok,q.re);
+ const e={s:scn().id,l:lid(q.l),qk:q.k,ok:ok?1:0,ms:Date.now()-(L.qt||Date.now())};if(q.re)e.re=1;if(!ok)e.a=String(q.k==="build"?L.sel.map(k=>q.tiles[k]).join(" "):L.sel[0]).slice(0,60);ev("q",e);
+ if(ok){L.right++;said();say(q.l[1])}else{wrongSfx();L.wrong++;L.qs.push({...q,re:1,o:q.o&&shuf(q.o),tiles:q.tiles&&shuf(q.tiles)})}save();lesson()}
+function next(){L.q++;L.sel=[];L.st=null;L.qt=Date.now();if(L.q>=L.qs.length){if(L.rv)return rvDone();mark(3);L.stage=3;ev("stage",{s:scn().id,to:3})}lesson()}
+function finish(){mark(4);ev("done",{s:SCENES[L.si].id,ms:Date.now()-(L.t0||Date.now()),first:L.first,wrong:L.wrong});const s=SCENES[L.si],n=s.lines.filter(l=>l[0]==="m").length,nx=SCENES.findIndex((x,i)=>i>L.si&&(S.prog[x.id]||0)<4);L=null;
+ document.getElementById("app").innerHTML=`<div class="ov"><div class="lbody g"><div class="lin center">${bird()}<h2 style="font-size:34px">${esc(s.t)} 장면 완료!</h2><p class="small" style="margin:0">이제 이 상황에서 쓸 수 있는 문장이 ${n}개 생겼어요.</p>
+ <div class="rs"><div><b>${n}</b>문장</div><div><b>${streak()}일</b>연속</div><div><b>${S.days[today()]||0}/${GOAL}</b>오늘</div></div>
+ <div class="rate"><span class="small">이 장면 어땠어요?</span>${[["easy","쉬웠어요"],["ok","딱 좋아요"],["hard","어려웠어요"]].map(([k,t])=>`<button class="chip" data-rate="${k}" data-s="${s.id}">${t}</button>`).join("")}</div>
+ <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">${nx>=0?`<button class="btn" data-go="${nx}">다음: ${esc(SCENES[nx].t)}</button>`:""}<button class="btn ghost" id="home">홈으로</button></div></div></div></div>`}
+
+/* basics units: 익히기 (letter/word cards) → 연습 (listen, sound, meaning) */
+function genUnit(u){
+ const pick=(right,f)=>shuf([right,...shuf([...new Set(u.items.map(f))].filter(v=>v!==right)).slice(0,3)]);
+ return shuf(u.items.map((x,i)=>({x,i}))).slice(0,8).map(({x,i},n)=>
+  u.kind==="tone"?{k:"listen",i,say:x[0],a:x[0],o:pick(x[0],y=>y[0])}
+  :u.kind==="letter"?(n%2?{k:"listen",i,say:x[2],a:x[2],o:pick(x[2],y=>y[2])}:{k:"sound",i,a:x[1],o:pick(x[1],y=>y[1])})
+  :(n%2?{k:"listen",i,say:x[0],a:x[0],o:pick(x[0],y=>y[0])}:{k:"mean",i,a:x[4],o:pick(x[4],y=>y[4])}))}
+function ustart(i){const u=UNITS[i],k="u"+i,re=!!paused[k];if(re){L=paused[k];delete paused[k]}else{const g=S.prog[u.id]||0;L={u:true,ui:i,stage:g===1?1:0,showKo:{},q:0,qs:null,sel:[],st:null,right:0,wrong:0,first:0,pos:0,t0:Date.now()}}
+ L.qt=Date.now();ev("scene",{s:u.id,stage:L.stage,re:re?1:0});openOv();ulesson()}
+const uword=x=>x[2]||x[0];
+function ulesson(){
+ const u=UNITS[L.ui],big=u.kind!=="word";let body="",foot="";
+ if(L.stage===0){
+  body=`<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><p class="prompt" style="margin:0">${esc(u.t)}</p><button class="btn sky" id="uall" style="min-height:44px;padding:8px 14px">전체 듣기</button></div>
+  <div class="keys">${u.items.map(x=>`<div class="key"><div><div class="jp${big?" glyph":""}">${esc(x[0])}</div><div class="rom">${esc(x[1])}</div></div><button class="spk" data-say="${esc(uword(x))}" aria-label="듣기">${I.spk}</button><div class="ko">${x[2]?`<span class="jp">${esc(x[2])}</span> <span class="rom">${esc(x[3])}</span> · `:""}${esc(x[4])}</div>${x[5]?`<div class="tip">${esc(x[5])}</div>`:""}</div>`).join("")}</div>`;
+  foot=`<span></span><button class="btn" id="adv">연습하기</button>`}
+ if(L.stage===1){
+  if(!L.qs)L.qs=genUnit(u);const q=L.qs[L.q],x=u.items[q.i];
+  if(q.k==="listen")body=`<p class="prompt">듣고 고르세요</p><button class="spk" data-say="${esc(q.say)}" aria-label="듣기">${I.spk}</button>`;
+  if(q.k==="sound")body=`<p class="prompt">어떤 소리일까요?</p><span class="sent jp glyph">${esc(x[0])}</span>`;
+  if(q.k==="mean")body=`<p class="prompt">무슨 뜻일까요?</p><div style="display:flex;gap:12px;align-items:center"><button class="spk" data-say="${esc(x[0])}" aria-label="듣기">${I.spk}</button><span class="sent jp">${esc(x[0])}</span></div>`;
+  body+=`<div class="opts">${q.o.map(o=>`<button class="opt${q.k==="listen"?" jp":""}" data-upick="${esc(o)}" aria-pressed="${L.sel[0]===o}">${esc(o)}</button>`).join("")}</div>`;
+  const ans=`<span class="jp">${esc(x[0])}</span> ${esc(x[1])} · ${x[2]?`<span class="jp">${esc(x[2])}</span> `:""}${esc(x[4])}`;
+  const fb=L.st==="good"?`<div class="fb"><b>좋아요!</b><span>${ans}</span></div>`:L.st==="wrong"?`<div class="fb"><b>정답</b><span>${ans}</span></div>`:"<span class='qn'>"+(L.q+1)+" / "+L.qs.length+"</span>";
+  foot=fb+(L.st?`<button class="btn ${L.st==="good"?"ok":"bad"}" id="next">계속</button>`:`<button class="btn ok" id="check" ${L.sel.length?"":"disabled"}>확인</button>`)}
+ document.getElementById("app").innerHTML=`<div class="ov"><div class="lbar g"><button class="x" id="quit" aria-label="닫기">${I.x}</button><div class="stg two">${USTG.map((x,i)=>`<span class="${i===L.stage?"cur":""}"><i class="${i<L.stage?"on":i===L.stage?"cur":""}"></i>${x}</span>`).join("")}</div><button class="x" id="flag" aria-label="문제 알리기" title="문제 알리기">${I.flag}</button></div>
+ <div class="lbody g"><div class="lin">${body}</div></div><div class="lfoot g ${L.stage===1&&L.st?L.st:""}"><div class="fin">${foot}</div></div></div>`;
+ if(L.stage===1&&!L.st&&L.pl!==L.q){L.pl=L.q;const q=L.qs[L.q];if(q.k==="listen")say(q.say)}
+}
+function ucheck(){const u=UNITS[L.ui],q=L.qs[L.q],ok=L.sel[0]===q.a;L.st=ok?"good":"wrong";
+ const e={s:u.id,l:u.id+":"+q.i,qk:q.k,ok:ok?1:0,ms:Date.now()-(L.qt||Date.now())};if(q.re)e.re=1;if(!ok)e.a=String(L.sel[0]).slice(0,60);ev("q",e);
+ if(ok){L.right++;if(!q.re)L.first++;said();say(uword(u.items[q.i]))}else{wrongSfx();L.wrong++;L.qs.push({...q,re:1,o:shuf(q.o)})}save();ulesson()}
+function unext(){L.q++;L.sel=[];L.st=null;L.qt=Date.now();if(L.q>=L.qs.length)return ufinish();ulesson()}
+function ufinish(){const u=UNITS[L.ui],i=L.ui;S.prog[u.id]=2;save();ev("done",{s:u.id,ms:Date.now()-(L.t0||Date.now()),first:L.first,wrong:L.wrong});const r=L.right,w=L.wrong;L=null;
+ const nu=UNITS.findIndex((x,k)=>k!==i&&(S.prog[x.id]||0)<2),ns=rec();
+ document.getElementById("app").innerHTML=`<div class="ov"><div class="lbody g"><div class="lin center">${bird()}<h2 style="font-size:34px">${esc(u.t)} 완료!</h2>
+ <div class="rs"><div><b>${u.items.length}</b>익힌 것</div><div><b>${streak()}일</b>연속</div><div><b>${S.days[today()]||0}/${GOAL}</b>오늘</div></div>
+ <div class="rate"><span class="small">이 단원 어땠어요?</span>${[["easy","쉬웠어요"],["ok","딱 좋아요"],["hard","어려웠어요"]].map(([k,t])=>`<button class="chip" data-rate="${k}" data-s="${u.id}">${t}</button>`).join("")}</div>
+ <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">${nu>=0?`<button class="btn" data-unit="${nu}">다음: ${esc(UNITS[nu].t)}</button>`:`<button class="btn" data-go="${ns}">첫 대화: ${esc(SCENES[ns].t)}</button>`}<button class="btn ghost" id="home">홈으로</button></div></div></div></div>`}
+function toast(t,m){document.querySelectorAll(".toast").forEach(x=>x.remove());const d=document.createElement("div");d.className="toast";d.innerHTML=`<div class="m">${bird()}</div><div><b>${esc(t)}</b><p>${esc(m)}</p></div>`;document.body.appendChild(d);setTimeout(()=>d.remove(),4200)}
+let pv=0;
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button,[data-ko]");if(!b)return;
+ if(b.dataset.say!==undefined)return say(b.dataset.say);
+ if(b.dataset.chip!==undefined){b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")!=="true");return}
+ if(b.id==="popx"){closePop();return}
+ if(b.id==="fbsend"){const tags=[...document.querySelectorAll(".pop .chip[aria-pressed=true]")].map(x=>x.dataset.chip),text=(document.getElementById("fbtxt").value||"").trim().slice(0,1000);if(!tags.length&&!text)return;fb({kind:"report",tags,text,...(POPCTX||{})});closePop();toast("토리","잘 받았어요. 다음 개선에 반영할게요.");return}
+ if(b.closest(".pop"))return;
+ if(b.id==="flag"&&L){flag();return}
+ if(b.id==="notesend"){const n=document.getElementById("note"),text=(n.value||"").trim().slice(0,1000);if(!text)return;fb({kind:"note",text});n.value="";toast("토리","잘 받았어요. 다음 개선에 반영할게요.");return}
+ if(b.dataset.rate){fb({kind:"rate",s:b.dataset.s,rate:b.dataset.rate});b.parentNode.innerHTML='<span class="small">고마워요!</span>';return}
+ if(b.id==="rv"){review();return}
+ if(b.id==="adbuy"){ev("ad_buy");nv("buy");return}
+ if(b.dataset.ko!==undefined){L.showKo[b.dataset.ko]=!L.showKo[b.dataset.ko];lesson();return}
+ if(b.dataset.go!==undefined){start(+b.dataset.go);return}
+ if(b.dataset.unit!==undefined){ustart(+b.dataset.unit);return}
+ if(b.dataset.lang){if(b.dataset.lang!==LANG){ev("lang",{l:b.dataset.lang});toast("준비 중이에요",`${b.textContent.replace("준비 중","")} 코스는 ${LANGNAME} 다음으로 열려요.`)}return}
+ if(b.id==="retest"){T=null;S.level=null;test();return}
+ if(b.id==="rtog"){S.rem.on=!S.rem.on;ev("rem",{on:S.rem.on?1:0});if(S.rem.on){try{Notification.requestPermission().catch(()=>{})}catch(x){}}save();home();return}
+ if(b.id==="preview"){const r=REM(streak());const [w,m]=r[pv++%r.length];toast(`날개말 · ${w}`,m);return}
+ if(b.id==="home"||b.id==="quit"){closeOv();return}
+ if(b.dataset.t!==undefined&&T){const k=+b.dataset.t;if(k<0){T.i++;T.sel=null;test();return}T.sel=k;test();return}
+ if(b.id==="tnext"&&T){const q=TEST[T.i];if(q.self)T.self=T.sel;else if(T.ord[T.i][T.sel]===q.a)T.right++;T.i++;T.sel=null;test();return}
+ if(!L)return;
+ if(L.u){
+  if(b.id==="uall"){sayAll(UNITS[L.ui].items.map(uword));return}
+  if(b.id==="adv"){const id=UNITS[L.ui].id;S.prog[id]=Math.max(S.prog[id]||0,1);L.stage=1;L.qt=Date.now();save();ev("stage",{s:id,to:1});ulesson();return}
+  if(b.id==="check")return ucheck();
+  if(b.id==="next")return unext();
+  if(L.st)return;
+  if(b.dataset.upick!==undefined){L.sel=[b.dataset.upick];ulesson()}
+  return}
+ if(b.id==="rom"){S.rom=!S.rom;save();lesson();return}
+ if(b.id==="all"){sayAll(SCENES[L.si].lines.map(l=>l[1]));return}
+ if(b.id==="adv"){mark(L.stage+1);L.stage++;L.qt=Date.now();ev("stage",{s:scn().id,to:L.stage});lesson();return}
+ if(b.id==="check")return check();
+ if(b.id==="next")return next();
+ if(b.id==="finish")return finish();
+ if(b.dataset.rp!==undefined){const s=SCENES[L.si],o=L.ro[+b.dataset.rp];
+  ev("rp",{s:s.id,l:s.id+":"+L.pos,ok:o===s.lines[L.pos]?1:0});
+  if(o===s.lines[L.pos]){grade(o,!L.bad,false);if(!L.bad)L.first++;L.log.push(L.pos);L.pos++;L.ro=null;L.bad=null;L.miss=null;said();save();say(o[1])}else{wrongSfx();L.bad=[...(L.bad||[]),+b.dataset.rp];L.miss=o}lesson();return}
+ if(L.st)return;
+ if(b.dataset.pick){L.sel=[b.dataset.pick];lesson();return}
+ if(b.dataset.tile!==undefined){L.sel.push(+b.dataset.tile);lesson();return}
+ if(b.dataset.un!==undefined){L.sel.splice(+b.dataset.un,1);lesson();return}
+});
+document.addEventListener("change",e=>{if(e.target.id==="rtime"){S.rem.time=e.target.value||"20:00";save();home()}});
+document.addEventListener("keydown",e=>{if(e.key!=="Enter"||document.querySelector(".pop")||/TEXTAREA|INPUT/.test(e.target.tagName))return;const b=document.getElementById("next")||document.getElementById("check")||document.getElementById("tnext");if(b&&!b.disabled){e.preventDefault();b.click()}});
+/* messages from the Android app shell */
+const idle=()=>!L&&!T&&!document.querySelector(".pop,.ov")&&document.activeElement?.id!=="note";
+window.nalgaeNative=(k,v)=>{
+ if(k==="adfree"){const was=ADFREE;ADFREE=!!v;if(was!==ADFREE&&idle())home()}
+ else if(k==="bought"){ADFREE=true;ev("ad_free");if(idle())home();toast("광고가 사라졌어요","고마워요! 이제 광고 없이 공부해요.")}
+ else if(k==="price"){if(!ADFREE&&idle())home()}
+ else if(k==="buyfail"){ev("ad_fail",{c:String(v)});if(v==="pending")toast("결제를 기다리고 있어요","결제가 끝나면 광고가 사라져요.");else toast("지금은 구매할 수 없어요","잠시 뒤에 다시 해 주세요.")}
+ else if(k==="novoice"&&!noVoiceTold){noVoiceTold=true;ev("audio_none");toast("소리가 안 날 수 있어요",`이 기기에는 ${LANGNAME} 음성이 없어요.`)}};
+window.nalgaeBack=()=>{if(document.querySelector(".pop")){closePop();return true}if(document.querySelector(".ov")){closeOv();return true}return false};
+window.claude?.hot?.snapshot?.(()=>S);
+const boot=d=>{load(d);norm();ev("open",{first:S.level==null?1:0});if(S.level==null)test();else home();connect()};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
