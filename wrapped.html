@@ -76,7 +76,7 @@
   function say(t, bad) { $("msg").textContent = t; $("msg").className = bad ? "err" : ""; }
   // 글 속 지도는 한 번에 한 쪽씩만 (같이 부르면 네이버가 글을 빠뜨림). 최대 300개, 못 읽으면 장소 카드만 뺌
   async function readPlaces(id, posts, my) {
-    var all = [], miss = 0, from = Date.UTC(YEAR, 0, 1) - 9 * 3600000, n = Math.min(posts, 300), done = false;
+    var all = [], miss = 0, from = Date.UTC(YEAR, 0, 1) - 9 * 3600000, n = Math.min(posts.length, 300), done = false;
     for (var pg = 1; pg <= 11 && !done && my === seq; pg++) {
       say("다녀온 곳 세는 중 " + Math.min((pg - 1) * 30, n) + "/" + n);
       var j = null;
@@ -85,6 +85,8 @@
       all = all.concat(j.posts); miss += j.posts.filter(function (p) { return p.p == null; }).length ? 0.01 : 0;
       done = j.posts.length < 30 || j.posts.some(function (p) { return p.d && p.d < from; });
     }
+    var sp = {}; all.forEach(function (p) { if (p.s) sp[p.no] = 1; });
+    posts.forEach(function (p) { if (sp[p.no]) p.s = true; }); // 본문의 협찬 문구
     return Wrapped.placesOf(all, YEAR, done && !miss);
   }
   async function run() {
@@ -98,9 +100,9 @@
       if (j.error) throw new Error(BLNet.ko(j.error));
       if (j.mode !== "year") throw new Error(BLNet.MSG.bad);
       if (!j.posts.length) throw new Error(j.blog.title || j.blog.nick ? "2026년에 쓴 공개 글이 없어요" : "블로그를 찾지 못했어요. 아이디를 확인해 주세요");
-      var s = Wrapped.collect(j);
-      s.places = await readPlaces(j.blog.id, j.posts.length, my);
+      var P = await readPlaces(j.blog.id, j.posts, my);
       if (my !== seq) return;
+      var s = Wrapped.collect(j); s.places = P;
       s.type = Wrapped.typeOf(s);
       say("카드 그리는 중");
       await Wrapped.view($("out"), s);

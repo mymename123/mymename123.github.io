@@ -16,7 +16,7 @@
   function top(o) { return Object.keys(o).map(function (k) { return [k, o[k]]; }).sort(function (a, b) { return b[1] - a[1]; }); }
   function maxI(a) { var m = Math.max.apply(null, a); return m > 0 ? a.indexOf(m) : -1; }
 
-  // j = { year, blog:{id,title,nick}, complete, posts:[{no,t,d,x,c,l,m,o}] }  (t 제목, d 시각, x 시각이 정확한지, c 카테고리, l 공감, m 댓글, o 내돈내산)
+  // j = { year, blog:{id,title,nick}, complete, posts:[{no,t,d,x,c,l,m,o}] }  (t 제목, d 시각, x 시각이 정확한지, c 카테고리, l 공감, m 댓글, o 내돈내산, s 본문에 협찬 문구)
   function collect(j) {
     var y = j.year, from = Date.UTC(y, 0, 1) - KST, to = Date.UTC(y + 1, 0, 1) - KST;
     var ps = (j.posts || []).filter(function (p) { return p.d >= from && p.d < to; }).sort(function (a, b) { return a.d - b.d; });
@@ -29,7 +29,7 @@
       if (p.x) { s.hours[d.getUTCHours()]++; timed++; }
       s.likes += p.l || 0; s.comments += p.m || 0;
       var own = !!p.o || /내돈내산/.test(p.t || "");
-      if (own) s.own++; else if (SPON.test((p.t || "") + " " + (p.c || ""))) s.spon++;
+      if (own) s.own++; else if (p.s || SPON.test((p.t || "") + " " + (p.c || ""))) s.spon++;
       if (p.c) cats[cleanCat(p.c)] = (cats[cleanCat(p.c)] || 0) + 1;
     });
     s.activeDays = Object.keys(s.days).length;
@@ -234,7 +234,7 @@
     dash(y + 760);
     var cat = s.cats[0]; if (cat) row("단골 카테고리", cat[0].length > 9 ? cat[0].slice(0, 9) + "…" : cat[0], y + 846, 40);
     var seed = 7, bx = l; while (bx < r - 14) { seed = (seed * 137 + 11) % 97; var bw = 4 + seed % 5 * 3; x.fillStyle = INK; x.fillRect(bx, y + 910, bw, 130); bx += bw + 5 + seed % 3 * 4; }
-    T(x, "협찬은 제목과 카테고리로 센 대략값", W / 2, y + 1090, 28, { a: "center", w: 500 });
+    T(x, "협찬은 글에 적힌 문구로 센 대략값", W / 2, y + 1090, 28, { a: "center", w: 500 });
     foot(x, s, INK);
   }
   // 마지막 장 (h=1350 이면 블로그 글에 넣기 좋은 4:5)
@@ -267,7 +267,7 @@
   // 구글 한글 글꼴은 쓰는 글자만 나눠 받으므로, 그릴 글자를 미리 불러 둠
   function warm(s) {
     if (!document.fonts) return Promise.resolve();
-    var t = JSON.stringify([s.blog, s.best, s.cats.slice(0, 1), s.type, s.places]) + "년에쓴글개1치일중을렸어요하루도안빠졌월제불태운달의이많라온때요토금목수화저녁밤새벽오전후낮시받은공감과댓반응좋았던다녀곳에넣지로셌자주간동네리뷰영증협찬체험단내돈산그밖합계건골카테고대략값나는장연속블로그말결랩최근기준";
+    var t = JSON.stringify([s.blog, s.best, s.cats.slice(0, 1), s.type, s.places]) + "문구적힌년에쓴글개1치일중을렸어요하루도안빠졌월제불태운달의이많라온때요토금목수화저녁밤새벽오전후낮시받은공감과댓반응좋았던다녀곳에넣지로셌자주간동네리뷰영증협찬체험단내돈산그밖합계건골카테고대략값나는장연속블로그말결랩최근기준";
     return Promise.race([Promise.all(['400 90px "Black Han Sans"', '500 40px "IBM Plex Sans KR"', '700 40px "IBM Plex Sans KR"'].map(function (f) { return document.fonts.load(f, t); })), new Promise(function (ok) { setTimeout(ok, 6000); })]).catch(function () {});
   }
   function draw(card, s, h) { var c = document.createElement("canvas"); c.width = W; c.height = h || H; card.draw(c.getContext("2d"), s); return c; }
