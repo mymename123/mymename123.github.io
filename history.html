@@ -670,7 +670,7 @@
         ${E.from && E.from < S.total ? `<p class="cap" style="color:#cfe9d9">* 최근 글 ${fmt(E.from)}개 기준</p>` : ""}
       </div>
       <div class="acts"><button id="saveH" type="button">📸 히스토리 사진으로 저장</button><button id="saveW" class="alt" type="button">🎁 ${year.year || ""} 결산 사진</button><button id="copyL" class="alt" type="button">🔗 링크 복사</button></div>
-      <p class="cap" id="saveMsg"></p><div id="myGrowth"></div>` +
+      <p class="cap" id="saveMsg"></p><a class="wlink" href="wrapped.html?blog=${encodeURIComponent(B.id)}"><b>2026 블로그 연말결산</b><em>카드로 보기 →</em></a><div id="myGrowth"></div>` +
       `<div class="card vsin" id="vsCard"><h2>🆚 친구 블로그와 대결</h2>
         <p class="sub">친구 아이디·주소 → 항목별 승부</p>
         <div class="inrow"><input id="vsBlog" placeholder="친구 아이디, 블로그 이름 또는 주소" aria-label="친구 블로그 주소" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url"><button class="paste" id="vsPaste" type="button">📋 붙여넣기</button></div>
