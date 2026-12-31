@@ -266,7 +266,7 @@ const said=()=>{S.said++;S.days[today()]=(S.days[today()]||0)+1};
    and feedback goes to feedback/<uid>/f. Each person writes only their own; the owner reads all. The weekly review reads both
    (see loop/LOOP.md in the project files) and the findings become the next version.
    Progress itself is private per person: data/users/<id>/state. */
-const APPV="0.6.1";
+const APPV="0.6.2";
 const norm=()=>{S.it=S.it||{};if(S.lang!==LANG){S.lang=LANG;S.level=null}};
 const SID=today().replace(/-/g,"")+"-"+Math.random().toString(36).slice(2,8);
 const T0=Date.now();
@@ -401,7 +401,7 @@ const I={fire:'<svg viewBox="0 0 24 24"><path fill="#ffd34d" d="M12 2s5 4.5 5 10
  flag:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 5h12l-2.5 4L17 13H5"/></svg>',
  x:'<svg viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>'};
 const LANGS=[["vi","Tiếng Việt"],["th","ภาษาไทย"],["id","Bahasa Indonesia"],["tl","Filipino"]];
-const STG=["대화","표현","연습","역할극"];
+const STG=["표현","대화","연습","역할극"];
 const rec=()=>{const lv=S.level??0;const i=SCENES.findIndex(s=>s.lv>=lv&&(S.prog[s.id]||0)<4);return i<0?SCENES.findIndex(s=>(S.prog[s.id]||0)<4)<0?0:SCENES.findIndex(s=>(S.prog[s.id]||0)<4):i};
 const REM=n=>[["설정 시간","토리가 카페 앞에서 기다려요. 대화 한 장면, 5분이면 끝나요!"],["+2시간",n?`연속 ${n}일 기록이 오늘 밤 12시에 끊겨요. 딱 한 장면만!`:"오늘 한 장면이면 연속 1일째가 시작돼요."],["다음 날","토리가 혼자 Xin chào 연습 중이에요… 같이 해요."],["2일째",`${BIRD_FULL}가 정식으로 요청합니다. 돌아와 주세요.`],["3일째","쌀국수집 점원이 아직 주문을 기다리고 있어요. Cho tôi 기억나요?"],["5일째","3분짜리 짧은 대화를 준비했어요. 인사만 하고 가도 돼요."],["그 뒤 매일","토리는 포기하지 않아요. 오늘도 한 장면 어때요?"]];
 
@@ -424,7 +424,7 @@ function home(){
      <button class="btn" data-unit="${fu}">${S.prog[uu.id]?"이어서 하기":"시작하기"}</button></div></div>`:`<div class="hero"><div class="art">${art(sc.id,"scene")}<div class="perch">${bird()}</div></div>
     <div class="txt"><span class="tag">오늘의 장면 · ${LV[sc.lv]}</span><h2>${esc(sc.t)}</h2><div class="jt jp">${esc(sc.jt)} · ${esc(sc.place)}</div>
      <div class="steps">${STG.map((s,i)=>`<div><i class="${i<pg?"on":""}"></i>${s}</div>`).join("")}</div>
-     <button class="btn" data-go="${r}">${pg?"이어서 하기":"대화 시작"}</button></div></div>`}
+     <button class="btn" data-go="${r}">${pg?"이어서 하기":"시작하기"}</button></div></div>`}
    ${(S.level??0)===0?ugrid:""}
    <h3 class="sec">모든 장면</h3>
    <div class="grid">${SCENES.map((s,i)=>{const g=S.prog[s.id]||0;return `<button class="sc${!basics&&i===r?" rec":""}" data-go="${i}"><div class="art">${art(s.id)}</div><div class="b"><b>${esc(s.t)}</b><span class="jp">${esc(s.jt)} · ${LV[s.lv]}</span><div class="steps">${STG.map((x,k)=>`<div><i class="${k<g?"on":""}"></i></div>`).join("")}</div></div></button>`}).join("")}</div>
@@ -457,10 +457,9 @@ function test(){
  if(!T)T={i:0,self:0,right:0,sel:null,ord:TEST.map(q=>{const o=q.o.map((_,i)=>i);return q.self?o:shuf(o)})};openOv();
  const q=TEST[T.i];
  if(T.i>=TEST.length){
-  const sc=T.self+T.right,lv=sc<=2?0:sc<=4?1:2;S.level=lv;save();ev("test",{lv,right:T.right,self:T.self});const r=rec(),fu=UNITS.findIndex(u=>(S.prog[u.id]||0)<2),bu=lv===0&&fu>=0,first=bu?UNITS[fu].t:SCENES[r].t,go=bu?`data-unit="${fu}"`:`data-go="${r}"`;
-  document.getElementById("app").innerHTML=`<div class="ov"><div class="lbody g"><div class="lin center">${bird()}<h2 style="font-size:34px">레벨: ${LV[lv]}</h2><p class="small" style="margin:0">${["글자와 소리, 기초 단어부터 차근차근 시작해요.","기본 인사는 건너뛰고 가게에서 쓰는 말부터 해요.","여행에서 바로 쓰는 대화로 시작해요."][lv]}</p>
-   <div class="rs"><div><b>${T.right}/${TEST.length-1}</b>정답</div><div><b class="jp" style="font-size:22px">${esc(first)}</b>${bu?"첫 단원":"첫 장면"}</div></div>
-   <button class="btn" ${go}>${esc(first)} 시작</button><button class="btn ghost" id="home">홈으로</button></div></div></div>`;T=null;return}
+  const sc=T.self+T.right,lv=sc<=2?0:sc<=4?1:2;S.level=lv;save();ev("test",{lv,right:T.right,self:T.self});T=null;
+  const fu=UNITS.findIndex(u=>(S.prog[u.id]||0)<2);if(lv===0&&fu>=0)ustart(fu);else start(rec());
+  toast("레벨: "+LV[lv],["글자와 소리, 기초 단어부터 시작해요.","가게에서 쓰는 말부터 시작해요.","여행에서 바로 쓰는 대화로 시작해요."][lv]);return}
  document.getElementById("app").innerHTML=`<div class="ov"><div class="lbar g"><button class="x" id="quit" aria-label="닫기">${I.x}</button><div style="flex:1"><b class="disp" style="font-size:20px">레벨 테스트</b> <span class="qn">${T.i+1} / ${TEST.length}</span></div></div>
  <div class="lbody g"><div class="lin"><p class="prompt">${esc(q.q)}</p>${q.say?`<button class="spk" data-say="${esc(q.say)}" aria-label="듣기">${I.spk}</button>`:""}
  <div class="opts${q.o.length===3?" one":""}">${T.ord[T.i].map((oi,k)=>[q.o[oi],k]).map(([o,k])=>`<button class="opt${q.jp?" jp":""}" data-t="${k}" aria-pressed="${T.sel===k}">${esc(o)}</button>`).join("")}</div>
@@ -481,15 +480,16 @@ function genPractice(s){
  return qs;
 }
 function start(i){const s=SCENES[i],re=!!paused[i];if(re){L=paused[i];delete paused[i]}else L={si:i,stage:Math.min(S.prog[s.id]||0,3),showKo:{},q:0,qs:null,sel:[],st:null,right:0,wrong:0,pos:0,log:[],first:0,miss:null,t0:Date.now()};L.qt=Date.now();ev("scene",{s:s.id,stage:L.stage,re:re?1:0});openOv();lesson()}
-const bub=(l,s,k)=>{const m=l[0]==="m";return `<div class="row ${m?"me":""}"><div class="who">${m?"나":esc(s.npc)}</div><div class="bub"><button class="mini" data-say="${esc(l[1])}" aria-label="듣기">${I.spk}</button><div ${k!=null?`data-ko="${k}" style="cursor:pointer"`:""}><div class="jp">${esc(l[1])}</div>${S.rom?`<div class="rom">${esc(l[2])}</div>`:""}${k==null||L.showKo[k]?`<div class="ko">${esc(l[3])}</div>`:""}</div></div></div>`};
+const koOn=k=>L.stage===1?L.showKo[k]!==false:!!L.showKo[k];
+const bub=(l,s,k)=>{const m=l[0]==="m";return `<div class="row ${m?"me":""}"><div class="who">${m?"나":esc(s.npc)}</div><div class="bub"><button class="mini" data-say="${esc(l[1])}" aria-label="듣기">${I.spk}</button><div ${k!=null?`data-ko="${k}" style="cursor:pointer"`:""}><div class="jp">${esc(l[1])}</div>${S.rom?`<div class="rom">${esc(l[2])}</div>`:""}${k==null||koOn(k)?`<div class="ko">${esc(l[3])}</div>`:""}</div></div></div>`};
 function lesson(){
  const s=scn();let body="",foot="";
- if(L.stage===0){
-  body=`<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><p class="prompt" style="margin:0">${esc(s.place)}</p><div style="display:flex;gap:8px"><button class="btn ghost" id="rom" style="min-height:44px;padding:8px 14px">${S.rom?"발음 숨기기":"발음 보기"}</button><button class="btn sky" id="all" style="min-height:44px;padding:8px 14px">전체 듣기</button></div></div>${s.lines.map((l,k)=>bub(l,s,k)).join("")}`;
-  foot=`<span></span><button class="btn" id="adv">표현 익히기</button>`}
  if(L.stage===1){
-  body=`<p class="prompt">이 장면의 핵심 표현</p><div class="keys">${s.keys.map(k=>`<div class="key"><div><div class="jp">${esc(k[0])}</div><div class="rom">${esc(k[1])}</div></div><button class="spk" data-say="${esc(k[0].replace(/〜/g,""))}" aria-label="듣기">${I.spk}</button><div class="ko">${esc(k[2])}</div>${k[3]?`<div class="tip">${esc(k[3])}</div>`:""}</div>`).join("")}</div>`;
+  body=`<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><p class="prompt" style="margin:0">${esc(s.place)}</p><div style="display:flex;gap:8px"><button class="btn ghost" id="rom" style="min-height:44px;padding:8px 14px">${S.rom?"발음 숨기기":"발음 보기"}</button><button class="btn sky" id="all" style="min-height:44px;padding:8px 14px">전체 듣기</button></div></div>${s.lines.map((l,k)=>bub(l,s,k)).join("")}`;
   foot=`<span></span><button class="btn" id="adv">연습하기</button>`}
+ if(L.stage===0){
+  body=`<p class="prompt">이 장면의 핵심 표현</p><div class="keys">${s.keys.map(k=>`<div class="key"><div><div class="jp">${esc(k[0])}</div><div class="rom">${esc(k[1])}</div></div><button class="spk" data-say="${esc(k[0].replace(/〜/g,""))}" aria-label="듣기">${I.spk}</button><div class="ko">${esc(k[2])}</div>${k[3]?`<div class="tip">${esc(k[3])}</div>`:""}</div>`).join("")}</div>`;
+  foot=`<span></span><button class="btn" id="adv">대화 듣기</button>`}
  if(L.stage===2){
   if(!L.qs)L.qs=genPractice(s);const q=L.qs[L.q];
   if(q.k==="mean")body=`<p class="prompt">무슨 뜻일까요?</p><div class="bubble" style="display:flex;gap:12px;align-items:center"><button class="spk" data-say="${esc(q.l[1])}">${I.spk}</button><span class="sent jp">${esc(q.l[1])}</span></div><div class="opts">${q.o.map(o=>`<button class="opt" data-pick="${esc(o)}" aria-pressed="${L.sel[0]===o}">${esc(o)}</button>`).join("")}</div>`;
@@ -573,7 +573,7 @@ document.addEventListener("click",e=>{
  if(b.dataset.rate){fb({kind:"rate",s:b.dataset.s,rate:b.dataset.rate});b.parentNode.innerHTML='<span class="small">고마워요!</span>';return}
  if(b.id==="rv"){review();return}
  if(b.id==="adbuy"){ev("ad_buy");nv("buy");return}
- if(b.dataset.ko!==undefined){L.showKo[b.dataset.ko]=!L.showKo[b.dataset.ko];lesson();return}
+ if(b.dataset.ko!==undefined){L.showKo[b.dataset.ko]=!koOn(b.dataset.ko);lesson();return}
  if(b.dataset.go!==undefined){start(+b.dataset.go);return}
  if(b.dataset.unit!==undefined){ustart(+b.dataset.unit);return}
  if(b.dataset.lang){if(b.dataset.lang!==LANG){ev("lang",{l:b.dataset.lang});toast("준비 중이에요",`${b.textContent.replace("준비 중","")} 코스는 ${LANGNAME} 다음으로 열려요.`)}return}
