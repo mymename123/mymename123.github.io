@@ -47,6 +47,7 @@
   form button { height: 50px; padding: 0 18px; border: 0; border-radius: 12px; background: #2bd48a; color: #0e1a2b; font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; } form button:disabled { opacity: .55; }
   #msg { min-height: 26px; margin: 10px 0 14px; font-size: 14px; color: var(--sub); } #msg.err { color: #d23b3b; font-weight: 700; }
   @media (prefers-color-scheme: dark) { #msg.err { color: #ff8a8a; } }
+  #sf { align-items: center; margin-top: 14px; } #sf label { font-weight: 700; white-space: nowrap; } #sf button { background: var(--card); color: var(--text); border: 1px solid var(--line); }
   footer { border-top: 1px solid var(--line); padding: 20px 16px 40px; font-size: 13px; color: var(--sub); text-align: center; } footer a { margin: 0 6px; color: var(--sub); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>
@@ -64,6 +65,7 @@
   <form id="f"><label class="sr" for="blog">네이버 블로그 주소</label><input id="blog" placeholder="블로그 아이디 또는 주소" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url"><button id="go">결산 보기</button></form>
   <p id="msg" role="status">공개 글만 읽음 · 로그인 없음 · 저장 안 함</p>
   <div id="out"></div>
+  <form id="sf" hidden><label for="sn">협찬 건수</label><input id="sn" type="number" min="0" inputmode="numeric" placeholder="직접 입력"><button>영수증에 넣기</button></form>
 </main>
 <footer><a href="guide.html">블로그 가이드</a><a href="index.html#sites">체험단 사이트 모음</a><a href="about.html">소개·문의</a><a href="privacy.html">개인정보처리방침</a><br>블로랩은 개인이 운영하는 블로그 도구·가이드 사이트이며, 소개한 사이트·업체와 제휴 관계가 없어요.<br>© <span id="year">2026</span> 블로랩</footer>
 <script src="blnet.js"></script>
@@ -72,7 +74,7 @@
 <script>
 (function () {
   var API = "https://green-sunset-edd6.risingsk123.workers.dev/", YEAR = 2026;
-  var $ = function (id) { return document.getElementById(id); }, seq = 0;
+  var $ = function (id) { return document.getElementById(id); }, seq = 0, cur = null;
   function say(t, bad) { $("msg").textContent = t; $("msg").className = bad ? "err" : ""; }
   // 글 속 지도는 한 번에 한 쪽씩만 (같이 부르면 네이버가 글을 빠뜨림). 최대 300개, 못 읽으면 장소 카드만 뺌
   async function readPlaces(id, posts, my) {
@@ -93,7 +95,7 @@
     if (window.BlogSuggest && BlogSuggest.ask($("blog"))) return;
     var id = BLNet.pickBlog($("blog").value);
     if (!id) { say("블로그 아이디나 주소를 넣어 주세요", true); $("blog").focus(); return; }
-    var my = ++seq; $("go").disabled = true; $("out").innerHTML = "";
+    var my = ++seq; $("go").disabled = true; $("out").innerHTML = ""; $("sf").hidden = true; $("sn").value = "";
     try {
       say("2026년 글 읽는 중");
       var j = await BLNet.json(API + "?blog=" + encodeURIComponent(id) + "&mode=year&year=" + YEAR, {}, 60000);
@@ -106,11 +108,21 @@
       s.type = Wrapped.typeOf(s);
       say("카드 그리는 중");
       await Wrapped.view($("out"), s);
+      cur = s; $("sf").hidden = false;
       try { history.replaceState(null, "", "?blog=" + encodeURIComponent(j.blog.id)); } catch (e) {}
       say(""); $("out").scrollIntoView({ block: "start" });
     } catch (e) { if (my === seq) say(e.message || "잠시 뒤 다시 해 주세요", true); }
     finally { if (my === seq) $("go").disabled = false; }
   }
+  $("sf").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var v = $("sn").value.trim(), n = Math.floor(+v); if (!cur) return;
+    if (v && !(n >= 0 && n <= cur.posts - cur.own)) { say("협찬은 0~" + (cur.posts - cur.own) + "건까지 넣을 수 있어요", true); $("sn").focus(); return; }
+    cur.sponMe = v ? n : null; say("");
+    var i = Wrapped.cards(cur).findIndex(function (c) { return c.key === "receipt"; });
+    var V = await Wrapped.view($("out"), cur); if (i >= 0) V.go(i);
+    $("out").scrollIntoView({ block: "start" });
+  });
   $("f").addEventListener("submit", function (e) { e.preventDefault(); run(); });
   if (window.BlogSuggest) BlogSuggest.attach($("blog"), { onPick: run });
   var q = new URLSearchParams(location.search).get("blog");

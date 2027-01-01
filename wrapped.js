@@ -11,7 +11,7 @@
   var SPON = /(협찬|체험단|제공\s*받|원고료|서포터즈|광고|소정의|지원받)/;
   var fmt = function (n) { return Number(n || 0).toLocaleString("ko-KR"); };
   var kd = function (ms) { return new Date(ms + KST); };
-  var cleanCat = function (c) { return String(c || "").replace(/^[\s:\-_.·|]+|[\s:\-_.·|]+$/g, "") || "기타"; };
+  var cleanCat = function (c) { return String(c || "").replace(/^[\s:\-_.·|\[]+|[\s:\-_.·|\]]+$/g, "") || "기타"; };
   var hourKo = function (h) { return h === 0 ? "밤 12시" : h < 5 ? "새벽 " + h + "시" : h < 12 ? "오전 " + h + "시" : h === 12 ? "낮 12시" : h < 18 ? "오후 " + (h - 12) + "시" : h < 21 ? "저녁 " + (h - 12) + "시" : "밤 " + (h - 12) + "시"; };
   function top(o) { return Object.keys(o).map(function (k) { return [k, o[k]]; }).sort(function (a, b) { return b[1] - a[1]; }); }
   function maxI(a) { var m = Math.max.apply(null, a); return m > 0 ? a.indexOf(m) : -1; }
@@ -213,6 +213,8 @@
     });
     foot(x, s, PAPER);
   }
+  // 협찬 수: 직접 적은 값 > 3건 이상 찾은 값. 그림으로만 표시한 협찬은 못 세서 1~2건이면 틀린 숫자일 때가 많음
+  function sponN(s) { return s.sponMe != null ? s.sponMe : s.spon >= 3 ? s.spon : 0; }
   function receipt(x, s) {
     bg(x, LILAC);
     T(x, s.year + " 리뷰 영수증", L, 310, 76, { big: 1 });
@@ -226,15 +228,15 @@
     wrap(x, s.blog.title || s.blog.id || "", l, y + 100, 48, 56, 1, w - 112, INK);
     T(x, s.year + ".01.01 ~ " + s.year + ".12.31", l, y + 158, 34, { w: 500 });
     dash(y + 210);
-    row("협찬, 체험단", "약 " + fmt(s.spon) + "건", y + 300, 48);
-    row("내돈내산", fmt(s.own) + "건", y + 390, 48);
-    row("그 밖의 글", "약 " + fmt(s.posts - s.spon - s.own) + "건", y + 480, 48);
+    var sp = sponN(s), rows = [["내돈내산", fmt(s.own) + "건"], ["그 밖의 글", (sp && s.sponMe == null ? "약 " : "") + fmt(Math.max(0, s.posts - sp - s.own)) + "건"]];
+    if (sp) rows.unshift(["협찬, 체험단", (s.sponMe == null ? "약 " : "") + fmt(sp) + "건"]);
+    rows.forEach(function (v, i) { row(v[0], v[1], y + (sp ? 300 : 330) + i * (sp ? 90 : 110), 48); });
     dash(y + 540);
     T(x, "합계", l, y + 680, 60); T(x, fmt(s.posts) + "건", r, y + 690, 130, { a: "right", big: 1, max: 560 });
     dash(y + 760);
     var cat = s.cats[0]; if (cat) row("단골 카테고리", cat[0].length > 9 ? cat[0].slice(0, 9) + "…" : cat[0], y + 846, 40);
     var seed = 7, bx = l; while (bx < r - 14) { seed = (seed * 137 + 11) % 97; var bw = 4 + seed % 5 * 3; x.fillStyle = INK; x.fillRect(bx, y + 910, bw, 130); bx += bw + 5 + seed % 3 * 4; }
-    T(x, "협찬은 글에 적힌 문구로 센 대략값", W / 2, y + 1090, 28, { a: "center", w: 500 });
+    if (sp && s.sponMe == null) T(x, "협찬은 글에 적힌 문구로 센 대략값", W / 2, y + 1090, 28, { a: "center", w: 500 });
     foot(x, s, INK);
   }
   // 마지막 장 (h=1350 이면 블로그 글에 넣기 좋은 4:5)
@@ -260,7 +262,7 @@
     var a = [["cover", cover], ["posts", posts], ["month", month], ["when", when]];
     if (s.best.length) a.push(["react", react]);
     if (s.places && s.places.count) a.push(["place", place]);
-    if (s.spon + s.own > 0) a.push(["receipt", receipt]);
+    if (sponN(s) + s.own > 0) a.push(["receipt", receipt]);
     a.push(["type", last]);
     return a.map(function (c) { return { key: c[0], draw: c[1] }; });
   }
