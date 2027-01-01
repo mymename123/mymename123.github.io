@@ -266,7 +266,7 @@ const said=()=>{S.said++;S.days[today()]=(S.days[today()]||0)+1};
    and feedback goes to feedback/<uid>/f. Each person writes only their own; the owner reads all. The weekly review reads both
    (see loop/LOOP.md in the project files) and the findings become the next version.
    Progress itself is private per person: data/users/<id>/state. */
-const APPV="0.6.2";
+const APPV="0.6.3";
 const norm=()=>{S.it=S.it||{};if(S.lang!==LANG){S.lang=LANG;S.level=null}};
 const SID=today().replace(/-/g,"")+"-"+Math.random().toString(36).slice(2,8);
 const T0=Date.now();
@@ -534,7 +534,7 @@ function ulesson(){
  const u=UNITS[L.ui],big=u.kind!=="word";let body="",foot="";
  if(L.stage===0){
   body=`<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><p class="prompt" style="margin:0">${esc(u.t)}</p><button class="btn sky" id="uall" style="min-height:44px;padding:8px 14px">전체 듣기</button></div>
-  <div class="keys">${u.items.map(x=>`<div class="key"><div><div class="jp${big?" glyph":""}">${esc(x[0])}</div><div class="rom">${esc(x[1])}</div></div><button class="spk" data-say="${esc(uword(x))}" aria-label="듣기">${I.spk}</button><div class="ko">${x[2]?`<span class="jp">${esc(x[2])}</span> <span class="rom">${esc(x[3])}</span> · `:""}${esc(x[4])}</div>${x[5]?`<div class="tip">${esc(x[5])}</div>`:""}</div>`).join("")}</div>`;
+  <div class="keys">${u.items.map(x=>`<div class="key"><div><div class="jp${big?" glyph":""}">${esc(x[0])}</div><div class="rom">${esc(x[1])}</div></div><button class="spk" data-say="${esc(uword(x))}" aria-label="듣기">${I.spk}</button><div class="ko">${x[2]?`예: <span class="jp">${esc(x[2])}</span> <span class="rom">(${esc(x[3])})</span> = `:""}${esc(x[4])}</div>${x[5]?`<div class="tip">${esc(x[5])}</div>`:""}</div>`).join("")}</div>`;
   foot=`<span></span><button class="btn" id="adv">연습하기</button>`}
  if(L.stage===1){
   if(!L.qs)L.qs=genUnit(u);const q=L.qs[L.q],x=u.items[q.i];
@@ -542,7 +542,7 @@ function ulesson(){
   if(q.k==="sound")body=`<p class="prompt">어떤 소리일까요?</p><span class="sent jp glyph">${esc(x[0])}</span>`;
   if(q.k==="mean")body=`<p class="prompt">무슨 뜻일까요?</p><div style="display:flex;gap:12px;align-items:center"><button class="spk" data-say="${esc(x[0])}" aria-label="듣기">${I.spk}</button><span class="sent jp">${esc(x[0])}</span></div>`;
   body+=`<div class="opts">${q.o.map(o=>`<button class="opt${q.k==="listen"?" jp":""}" data-upick="${esc(o)}" aria-pressed="${L.sel[0]===o}">${esc(o)}</button>`).join("")}</div>`;
-  const ans=`<span class="jp">${esc(x[0])}</span> ${esc(x[1])} · ${x[2]?`<span class="jp">${esc(x[2])}</span> `:""}${esc(x[4])}`;
+  const ans=`<span class="jp">${esc(x[0])}</span> ${esc(x[1])} · ${x[2]?`예: <span class="jp">${esc(x[2])}</span> (${esc(x[3])}) = `:""}${esc(x[4])}`;
   const fb=L.st==="good"?`<div class="fb"><b>좋아요!</b><span>${ans}</span></div>`:L.st==="wrong"?`<div class="fb"><b>정답</b><span>${ans}</span></div>`:"<span class='qn'>"+(L.q+1)+" / "+L.qs.length+"</span>";
   foot=fb+(L.st?`<button class="btn ${L.st==="good"?"ok":"bad"}" id="next">계속</button>`:`<button class="btn ok" id="check" ${L.sel.length?"":"disabled"}>확인</button>`)}
  document.getElementById("app").innerHTML=`<div class="ov"><div class="lbar g"><button class="x" id="quit" aria-label="닫기">${I.x}</button><div class="stg two">${USTG.map((x,i)=>`<span class="${i===L.stage?"cur":""}"><i class="${i<L.stage?"on":i===L.stage?"cur":""}"></i>${x}</span>`).join("")}</div><button class="x" id="flag" aria-label="문제 알리기" title="문제 알리기">${I.flag}</button></div>
