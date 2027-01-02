@@ -9,9 +9,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0e1a2b">
-<title>블로그 업적 위젯 만들기 | 블로랩</title>
+<title>블로그 업적 위젯 만들기 | 블로사</title>
 <meta name="description" content="네이버 블로그에서 달성한 업적을 사이드바 위젯으로 걸어 두세요. 누적 방문자·포스팅·운영 기간 업적과 블로그 레벨을 보여 주고, 누르면 내 공개 프로필로 이동해요.">
-<meta property="og:title" content="블로그 업적 위젯 만들기 | 블로랩">
+<meta property="og:title" content="블로그 업적 위젯 만들기 | 블로사">
 <meta property="og:description" content="내 블로그 업적을 사이드바 위젯과 공유 이미지로">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://mymename123.github.io/widget.html">
@@ -152,7 +152,7 @@
 
 <main class="cm-wrap cm-narrow">
   <div class="top">
-    <span class="cm-kicker">블로랩 업적 위젯</span>
+    <span class="cm-kicker">블로사 업적 위젯</span>
     <h1 class="cm-h1">블로그 업적 위젯</h1>
     <p class="cm-lead">업적 · 레벨 → 내 블로그 사이드바 · 숫자는 하루 몇 번 자동 갱신 · 💻 PC에서 하는 걸 추천</p>
     <ol class="steps" id="steps">
@@ -257,7 +257,7 @@
               <button class="cm-btn" type="button" data-r="4:5">피드 4:5</button>
               <button class="cm-btn" type="button" data-r="9:16">스토리 9:16</button>
             </div>
-            <a class="cm-btn pri" id="shSave" href="#" download="블로랩-업적.png">이미지 저장</a>
+            <a class="cm-btn pri" id="shSave" href="#" download="블로사-업적.png">이미지 저장</a>
             <p class="cm-cap">휴대폰은 이미지를 길게 눌러 저장해도 돼요.</p>
           </div>
         </div>
@@ -280,14 +280,14 @@
         <div class="pv-frame"><img id="pvImg" alt="위젯 미리보기" width="170"></div>
         <label class="cm-field"><span>삽입 코드</span><textarea class="codebox" id="code" readonly spellcheck="false"></textarea></label>
         <div class="btns"><button class="cm-btn pri" type="button" id="copyBtn">삽입 코드 복사</button><button class="cm-btn" type="button" id="pngBtn">그림으로 저장</button></div>
-        <a id="pngLink" hidden download="블로랩-위젯.png" href="#">그림 내려받기</a>
+        <a id="pngLink" hidden download="블로사-위젯.png" href="#">그림 내려받기</a>
         <p class="cm-cap" id="copySt" role="status" aria-live="polite"></p>
       </section>
     </aside>
   </div>
 </main>
 
-<footer class="pf"><div class="cm-wrap cm-narrow"><a href="index.html">첫 화면</a><a href="history.html">내 블로그 히스토리</a><a href="privacy.html">개인정보처리방침</a><a href="about.html">소개·문의</a><br>블로랩은 네이버 블로그 공개 정보만 읽어요. 네이버와 관계없는 개인 운영 사이트예요.</div></footer>
+<footer class="pf"><div class="cm-wrap cm-narrow"><a href="index.html">첫 화면</a><a href="history.html">내 블로그 히스토리</a><a href="privacy.html">개인정보처리방침</a><a href="about.html">소개·문의</a><br>블로사는 네이버 블로그 공개 정보만 읽어요. 네이버와 관계없는 개인 운영 사이트예요.</div></footer>
 
 <script src="ach.js"></script>
 <script src="blnet.js"></script>
@@ -461,7 +461,7 @@
       $("pvImg").width = 170;
       $("pvNote").textContent = dirty ? "저장 전 미리보기" : D.public ? "지금 블로그에 보이는 모습" : "비공개 상태예요";
       var name = nameOf(V.snap);
-      $("code").value = '<a href="' + profileUrl() + '" target="_blank"><img src="' + imgUrl() + '" width="170" alt="' + A.esc(name) + ' 블로그 업적 - 블로랩" style="border:0"></a>';
+      $("code").value = '<a href="' + profileUrl() + '" target="_blank"><img src="' + imgUrl() + '" width="170" alt="' + A.esc(name) + ' 블로그 업적 - 블로사" style="border:0"></a>';
       $("pngLink").hidden = true;
     }, 250);
   }
@@ -511,7 +511,7 @@
     var s = V.snap || {};
     var url = await A.shareImage({ a: SH.a, step: SH.i, blog: nameOf(s), level: V.ach.level, count: V.ach.count, ratio: ratio });
     $("shImg").src = url; $("shImg").alt = SH.st.label + " 달성 공유 이미지";
-    $("shSave").href = url; $("shSave").download = "블로랩-" + SH.st.label.replace(/\s+/g, "") + ".png";
+    $("shSave").href = url; $("shSave").download = "블로사-" + SH.st.label.replace(/\s+/g, "") + ".png";
     $("shTitle").textContent = SH.st.label + (SH.a.special ? "" : " 달성");
     document.querySelectorAll("#shOut [data-r]").forEach(function (b) { b.classList.toggle("pri", b.dataset.r === ratio); });
     $("shOut").scrollIntoView({ behavior: "smooth", block: "nearest" });

@@ -1,4 +1,4 @@
-// 블로랩 연말결산: 1년 글 목록 → 숫자 모으기(collect) → 카드 그림(1080x1920). 화면에 보이는 그림 = 저장되는 그림
+// 블로사 연말결산: 1년 글 목록 → 숫자 모으기(collect) → 카드 그림(1080x1920). 화면에 보이는 그림 = 저장되는 그림
 (function (G) {
   // 그림에 찍히는 주소. 도메인을 사면 여기 한 줄만 바꾸면 됨
   var SITE = "mymename123.github.io";
@@ -113,7 +113,7 @@
   function foot(x, s, c, y) {
     y = y || 1640;
     x.strokeStyle = c; x.lineWidth = 7; x.beginPath(); x.arc(L + 15, y - 11, 13, 0, 7); x.stroke();
-    T(x, "블로랩", L + 42, y, 32, { c: c });
+    T(x, "블로사", L + 42, y, 32, { c: c });
     T(x, SITE, R, y, 28, { c: c, w: 500, a: "right" });
   }
   var note = function (s) { return s.complete ? "" : " (최근 글 " + fmt(s.posts) + "개 기준)"; };

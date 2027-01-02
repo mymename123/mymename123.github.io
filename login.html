@@ -8,7 +8,7 @@
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<title>로그인 | 블로랩</title>
+<title>로그인 | 블로사</title>
 <!-- 로그인 페이지에는 광고·방문자 통계를 넣지 않아요 (로그인 정보가 다른 곳으로 가지 않게) -->
 <style>
   body { margin: 0; background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.7; word-break: keep-all; }
@@ -92,7 +92,7 @@
       nokey: "이 로그인은 아직 준비 중이에요.",
       nodb: "로그인은 아직 준비 중이에요.",
       rejoin: "탈퇴한 계정은 30일 동안 다시 가입할 수 없어요.",
-      beta: "블로랩 회원 기능은 아직 공개 전이에요. 지금은 초대받은 계정만 로그인할 수 있어요. 방금 로그인한 계정은 승인 대기 목록에 올라갔어요.",
+      beta: "블로사 회원 기능은 아직 공개 전이에요. 지금은 초대받은 계정만 로그인할 수 있어요. 방금 로그인한 계정은 승인 대기 목록에 올라갔어요.",
       server: "잠시 문제가 생겼어요. 잠시 뒤 다시 해 주세요."
     };
     var ICON = {
@@ -112,11 +112,11 @@
     function choose(err) {
       after.innerHTML = "";
       if (!A.on() && !err) {
-        box.innerHTML = '<div class="lg-head"><span class="cm-kicker">블로랩 회원</span><h1 class="cm-h2">로그인은 곧 열려요</h1>' +
+        box.innerHTML = '<div class="lg-head"><span class="cm-kicker">블로사 회원</span><h1 class="cm-h2">로그인은 곧 열려요</h1>' +
           '<p class="cm-lead">지금은 로그인 없이 모든 기능을 쓸 수 있어요.</p></div><a class="cm-btn" href="index.html">첫 화면으로</a>';
         return;
       }
-      box.innerHTML = '<div class="lg-head"><span class="cm-kicker">블로랩 회원</span><h1 class="cm-h2">간편하게 시작하기</h1>' +
+      box.innerHTML = '<div class="lg-head"><span class="cm-kicker">블로사 회원</span><h1 class="cm-h2">간편하게 시작하기</h1>' +
         '<p class="cm-cap">쓰던 계정으로 바로 시작해요. 처음이면 자동으로 회원이 돼요.</p></div>' +
         (err ? '<p class="cm-msg err" role="alert">' + esc(err) + "</p>" : "") +
         '<div class="lg-btns">' +

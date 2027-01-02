@@ -8,7 +8,7 @@
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<title>관리자 | 블로랩</title>
+<title>관리자 | 블로사</title>
 <!-- 회원 페이지에는 광고·방문자 통계를 넣지 않아요 -->
 <style>
   body { margin: 0; background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.7; word-break: keep-all; }
@@ -57,7 +57,7 @@
     var ymd = function (ms) { var d = new Date(ms); return d.getFullYear() + "." + (d.getMonth() + 1) + "." + d.getDate(); };
     var PAID = { free_first: "무료 첫 진단", pro_daily: "PRO 하루 5회", paid: "충전 토큰" };
     var ST = { done: "완료", failed: "실패", pending: "진행 중" };
-    var HEAD = '<div><span class="cm-kicker">블로랩 관리</span><h1 class="cm-h2">관리자</h1></div>';
+    var HEAD = '<div><span class="cm-kicker">블로사 관리</span><h1 class="cm-h2">관리자</h1></div>';
     function api(path, body) {
       return A.fetch(path, body ? { method: "POST", body: JSON.stringify(body) } : {}).then(function (r) { return r.json(); }).catch(function () { return { ok: false, error: "인터넷 연결을 확인해 주세요." }; });
     }

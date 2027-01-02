@@ -9,9 +9,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0e1a2b">
-<title>체험단 탈락원인 진단 | 블로랩</title>
+<title>체험단 탈락원인 진단 | 블로사</title>
 <meta name="description" content="네이버 블로그 주소만 넣으면 체험단 선정, 애드포스트 승인에 불리할 수 있는 부분과 다음에 붙으려면 할 일을 알려 드려요.">
-<meta property="og:title" content="블로그 진단 (체험단·애드포스트) | 블로랩">
+<meta property="og:title" content="블로그 진단 (체험단·애드포스트) | 블로사">
 <meta property="og:description" content="네이버 블로그 주소만 넣으면 체험단 선정, 애드포스트 승인에 불리할 수 있는 부분과 다음에 붙으려면 할 일을 알려 드려요.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://mymename123.github.io/analyze.html">
@@ -148,7 +148,7 @@
     <div class="inrow"><input id="blog" placeholder="아이디, 블로그 이름 또는 주소" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url"><button class="paste" id="paste" type="button">📋 붙여넣기</button></div>
     <details class="quick" id="quick"><summary>📱 <b>폰 공유로 바로 열기</b></summary>
       <ol id="qsteps">
-        <li><b>안드로이드</b>: ⋮ → 홈 화면에 추가 → 블로그 앱 <b>공유 → 블로랩</b></li>
+        <li><b>안드로이드</b>: ⋮ → 홈 화면에 추가 → 블로그 앱 <b>공유 → 블로사</b></li>
         <li><b>아이폰</b>: 블로그 앱 <b>공유 → 링크 복사</b> → 📋</li>
       </ol>
       <button class="ib" id="install" type="button" hidden>📲 홈 화면에 추가</button>
@@ -159,7 +159,7 @@
   </div>
   <div id="out"></div>
 </div>
-<footer><a href="guide.html">블로그 가이드</a><a href="index.html#sites">체험단 사이트 모음</a><a href="about.html">소개·문의</a><a href="privacy.html">개인정보처리방침</a><br>블로랩은 개인이 운영하는 블로그 도구·가이드 사이트이며, 소개한 사이트·업체와 제휴 관계가 없어요.<br>© <span id="year">2026</span> 블로랩</footer>
+<footer><a href="guide.html">블로그 가이드</a><a href="index.html#sites">체험단 사이트 모음</a><a href="about.html">소개·문의</a><a href="privacy.html">개인정보처리방침</a><br>블로사는 개인이 운영하는 블로그 도구·가이드 사이트이며, 소개한 사이트·업체와 제휴 관계가 없어요.<br>© <span id="year">2026</span> 블로사</footer>
 <script src="blnet.js"></script>
 <script src="blogsuggest.js"></script>
 <script>
@@ -242,7 +242,7 @@
       ? "운영 기간 · 글 수 · 방문자 · 글 품질 → 떨어졌을 가능성 · 다음에 할 일"
       : "최근 글 10개 → 선정에 불리할 수 있는 부분 · 고치는 법";
     $("ttl").textContent = m === "adpost" ? "💰 애드포스트 탈락원인 진단" : "🎯 체험단 탈락원인 진단";
-    document.title = (m === "adpost" ? "애드포스트 탈락원인 진단" : "체험단 탈락원인 진단") + " | 블로랩";
+    document.title = (m === "adpost" ? "애드포스트 탈락원인 진단" : "체험단 탈락원인 진단") + " | 블로사";
     $("out").innerHTML = "";
     if (keep === "init" && !["url", "text", "title"].some((k) => Q0.has(k))) return; // 처음 열 때는 주소를 그대로 둠 (?blog= 링크 유지, 앱 공유 문구만 지움)
     const id = BLNet.pickBlog($("blog").value), p = new URLSearchParams();
@@ -412,7 +412,7 @@
   if (window.BlogSuggest) BlogSuggest.attach($("blog"), { onPick: run, recent: false }); // 최근 본 블로그는 칸 아래 단추로 이미 보여 줌
   // 다른 페이지에서 ?blog=아이디 로 들어오면 바로 넣어 둠
   (function () { const q = Q0.get("blog"); if (q && pickBlog(q)) { $("blog").value = pickBlog(q); if (Q0.get("go") === "1") run(); } })();
-  // 네이버 블로그 앱 '공유 → 블로랩'으로 들어오면 공유 문구에서 아이디를 찾아 바로 분석
+  // 네이버 블로그 앱 '공유 → 블로사'로 들어오면 공유 문구에서 아이디를 찾아 바로 분석
   (function () {
     const shared = ["url", "text", "title"].map((k) => Q0.get(k) || "").join(" ");
     if (!shared.trim()) return;
@@ -425,7 +425,7 @@
   addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEv = e; $("install").hidden = false; });
   $("install").addEventListener("click", async () => { if (!installEv) return; installEv.prompt(); try { await installEv.userChoice; } catch (e) {} installEv = null; $("install").hidden = true; });
   if (matchMedia("(display-mode: standalone)").matches) {
-    $("qsteps").innerHTML = "<li>블로그 앱 <b>공유 → 블로랩</b> (안 보이면 더보기)</li>";
+    $("qsteps").innerHTML = "<li>블로그 앱 <b>공유 → 블로사</b> (안 보이면 더보기)</li>";
   }
   if ("serviceWorker" in navigator) addEventListener("load", () => { navigator.serviceWorker.register("/sw.js").catch(() => {}); });
   document.getElementById("year").textContent = new Date().getFullYear();

@@ -8,7 +8,7 @@
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<title>내 블로그 | 블로랩</title>
+<title>내 블로그 | 블로사</title>
 <!-- 회원 페이지에는 광고·방문자 통계를 넣지 않아요 -->
 <style>
   body { margin: 0; background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.7; word-break: keep-all; }
@@ -78,7 +78,7 @@
   <nav class="mnav" id="mnav" hidden><a href="history.html">내 블로그 히스토리</a><a href="widget.html">블로그 업적 위젯</a><a href="analyze.html">체험단 탈락원인 진단</a><a href="analyze.html?mode=adpost">애드포스트 탈락원인 진단</a><a href="schedule.html">일정 관리</a><a href="guide.html">블로그 가이드</a><a href="money.html">블로그로 돈 버는 법</a><a href="index.html#sites">체험단 사이트 모음</a><a href="about.html">소개·문의</a></nav></div>
 </div></header>
 <main class="cm-wrap mb-main" id="main" aria-live="polite">
-  <div class="mb-head"><span class="cm-kicker">블로랩 회원</span><h1 class="cm-h2">내 블로그</h1></div>
+  <div class="mb-head"><span class="cm-kicker">블로사 회원</span><h1 class="cm-h2">내 블로그</h1></div>
   <div class="cm-card"><div class="mb-wait"><span class="cm-spin" aria-hidden="true"></span>잠시만요…</div></div>
 </main>
 <script src="blnet.js"></script>
@@ -89,7 +89,7 @@
     var A = window.BLAuth, main = document.getElementById("main");
     var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
     var $ = function (id) { return document.getElementById(id); };
-    var HEAD = '<div class="mb-head"><span class="cm-kicker">블로랩 회원</span><h1 class="cm-h2">내 블로그</h1></div>';
+    var HEAD = '<div class="mb-head"><span class="cm-kicker">블로사 회원</span><h1 class="cm-h2">내 블로그</h1></div>';
     var KIND = { exp: "🎯 체험단 탈락원인 진단", adpost: "💰 애드포스트 탈락원인 진단" };
     var D = null, BUSY = false, ADDING = false;
     var PICK = (new URLSearchParams(location.search).get("blog") || "").toLowerCase();
