@@ -22,7 +22,7 @@ header.sh { background: var(--navy); border-bottom: 1px solid var(--navy-line); 
 .sh-in { max-width: 1160px; margin: 0 auto; height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .sh-logo { display: flex; align-items: center; gap: 9px; color: #fff !important; font-weight: 700; font-size: 19px; text-decoration: none; letter-spacing: -0.3px; }
-.sh-logo svg { flex: none; }
+.sh-logo img { flex: none; display: block; }
 .sh-nav { display: flex; flex-wrap: wrap; gap: 4px 22px; }
 .sh-nav a { color: #c6d0dd !important; font-size: 14.5px; text-decoration: none; margin: 0 !important; }
 .sh-nav a:hover, .sh-nav a.on { color: #fff !important; }
