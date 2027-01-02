@@ -2,8 +2,8 @@
 // 항상 인터넷에서 먼저 받아 와서 사이트를 고치면 바로 최신 내용이 보여요.
 // 받아 온 사이트 파일(화면·글꼴 설정·아이콘)만 따로 담아 두었다가 인터넷이 끊겼을 때만 꺼내 써요 (일정 관리는 끊겨도 열림).
 // 분석 서버 답(진단·히스토리 결과)은 다른 주소라 여기서 건드리지도, 담아 두지도 않아요.
-const CACHE = "bl-offline-v1";
-const SHELL = ["/", "/schedule.html", "/site.css", "/auth.js", "/blnet.js", "/blogsuggest.js", "/favicon.svg", "/icon-192.png"];
+const CACHE = "bl-offline-v2";
+const SHELL = ["/", "/schedule.html", "/site.css", "/auth.js", "/blnet.js", "/blogsuggest.js", "/favicon.svg", "/logo.svg", "/icon-192.png"];
 self.addEventListener("install", (e) => {
   self.skipWaiting();
   // 하나가 실패해도 설치는 되게 따로따로 담음
